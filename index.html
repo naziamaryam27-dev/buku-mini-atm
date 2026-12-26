@@ -1,0 +1,4465 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0f766e">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Buku Mini ATM">
+  <title>Buku Mini ATM — Pembukuan &amp; Struk Bluetooth</title>
+  <link rel="manifest" id="pwa-manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --primary: #0f766e;
+      --primary-hover: #115e59;
+      --primary-soft: #ccfbf1;
+      --primary-text: #134e4a;
+      --accent: #0284c7;
+      --accent-soft: #e0f2fe;
+      --amber: #d97706;
+      --amber-soft: #fef3c7;
+      --danger: #dc2626;
+      --danger-soft: #fee2e2;
+      --success: #16a34a;
+      --success-soft: #dcfce7;
+      --radius: 14px;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding-bottom: 84px;
+      min-height: 100vh;
+    }
+
+    /* Header */
+    .topbar {
+      background: linear-gradient(135deg, #0f766e 0%, #0d9488 100%);
+      color: #ffffff;
+      padding: 14px 16px 18px;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      box-shadow: 0 4px 14px rgba(15, 118, 110, 0.22);
+    }
+
+    .topbar-inner {
+      max-width: 820px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.18);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      font-size: 16.5px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .brand p {
+      font-size: 11.5px;
+      opacity: 0.88;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .btn-header {
+      background: rgba(255, 255, 255, 0.18);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      border-radius: 999px;
+      padding: 6px 11px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: background 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn-header:hover {
+      background: rgba(255, 255, 255, 0.28);
+    }
+
+    .bt-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #fca5a5;
+      display: inline-block;
+    }
+
+    .bt-dot.connected {
+      background: #4ade80;
+      box-shadow: 0 0 6px #4ade80;
+    }
+
+    /* Container */
+    .container {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    /* Summary Grid */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    @media (min-width: 640px) {
+      .summary-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 13px 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .stat-card.highlight {
+      background: linear-gradient(135deg, #ecfdf5 0%, #f0fdfa 100%);
+      border-color: #99f6e4;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .stat-card.highlight .stat-label {
+      color: var(--primary-text);
+    }
+
+    .stat-value {
+      font-size: 17.5px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      word-break: break-word;
+    }
+
+    .stat-card.highlight .stat-value {
+      color: var(--primary);
+    }
+
+    .stat-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    /* Accounts Grid */
+    .accounts-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 13px 14px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow);
+    }
+
+    .accounts-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .accounts-head strong {
+      font-size: 13.5px;
+    }
+
+    .accounts-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+
+    @media (min-width: 520px) {
+      .accounts-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (min-width: 720px) {
+      .accounts-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+    .acc-tile {
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      border-radius: 11px;
+      padding: 10px 11px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .acc-tile.is-cash {
+      border-color: #99f6e4;
+      background: #f0fdfa;
+    }
+
+    .acc-tile-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .acc-name {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .acc-bal {
+      font-size: 15.5px;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .acc-bal.negative {
+      color: var(--danger);
+    }
+
+    .acc-tile-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .acc-pct {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* Liquidity Bar */
+    .liquidity-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .liq-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      margin-bottom: 8px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .liq-track {
+      height: 10px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      overflow: hidden;
+      display: flex;
+    }
+
+    .liq-cash {
+      background: #0f766e;
+      height: 100%;
+      transition: width 0.3s ease;
+    }
+
+    .liq-bank {
+      background: #0284c7;
+      height: 100%;
+      transition: width 0.3s ease;
+    }
+
+    .liq-legend {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 6px;
+    }
+
+    .dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-right: 5px;
+    }
+
+    /* Desktop Tabs */
+    .desktop-tabs {
+      display: none;
+      gap: 8px;
+      margin-bottom: 16px;
+      background: var(--surface);
+      padding: 6px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    @media (min-width: 640px) {
+      .desktop-tabs {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+      }
+      body {
+        padding-bottom: 28px;
+      }
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 10px 12px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn:hover {
+      background: var(--surface-soft);
+      color: var(--text);
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    /* Mobile Bottom Nav */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+      z-index: 40;
+      box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.06);
+    }
+
+    @media (min-width: 640px) {
+      .bottom-nav {
+        display: none;
+      }
+    }
+
+    .nav-item {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 6px 4px;
+      cursor: pointer;
+      border-radius: 10px;
+    }
+
+    .nav-item.active {
+      color: var(--primary);
+    }
+
+    /* Views */
+    .view {
+      display: none;
+    }
+
+    .view.active {
+      display: block;
+    }
+
+    /* Cards & Forms */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* TRFBT Scan Banner */
+    .scan-box {
+      border: 1.5px dashed #0284c7;
+      background: #f0f9ff;
+      border-radius: 12px;
+      padding: 12px 13px;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .scan-box-text strong {
+      display: block;
+      font-size: 13px;
+      color: #0369a1;
+    }
+
+    .scan-box-text span {
+      font-size: 11.5px;
+      color: #0c4a6e;
+    }
+
+    .scan-preview-wrap {
+      display: none;
+      margin-bottom: 14px;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 10px;
+      background: var(--surface-soft);
+      gap: 10px;
+      align-items: center;
+    }
+
+    .scan-preview-wrap.show {
+      display: flex;
+    }
+
+    .scan-thumb {
+      width: 56px;
+      height: 76px;
+      object-fit: cover;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .scan-status {
+      flex: 1;
+      min-width: 0;
+      font-size: 12px;
+    }
+
+    .detail-box {
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      border-radius: 11px;
+      padding: 12px;
+      margin-bottom: 13px;
+    }
+
+    .detail-box-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--primary-text);
+    }
+
+    .type-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    @media (min-width: 520px) {
+      .type-grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
+    .type-btn {
+      border: 1.5px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text);
+      padding: 10px 8px;
+      border-radius: 11px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.15s ease;
+    }
+
+    .type-btn span {
+      display: block;
+      font-size: 10.5px;
+      font-weight: 500;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .type-btn.active {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      color: var(--primary-text);
+    }
+
+    .type-btn.active span {
+      color: var(--primary-text);
+      opacity: 0.85;
+    }
+
+    .field {
+      margin-bottom: 13px;
+    }
+
+    .field label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 6px;
+      gap: 8px;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+      margin-bottom: 13px;
+    }
+
+    .checkbox-row input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--primary);
+    }
+
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .input-prefix {
+      position: absolute;
+      left: 12px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    input[type="date"],
+    select {
+      width: 100%;
+      padding: 11px 12px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-size: 14.5px;
+      font-family: inherit;
+      color: var(--text);
+      background: #ffffff;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    input.has-prefix {
+      padding-left: 38px;
+      font-weight: 700;
+    }
+
+    input:focus,
+    select:focus {
+      border-color: var(--primary);
+    }
+
+    .quick-chips {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 7px;
+    }
+
+    .chip {
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .chip:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .badge-auto {
+      background: var(--accent-soft);
+      color: #0369a1;
+    }
+
+    .badge-manual {
+      background: var(--amber-soft);
+      color: #b45309;
+    }
+
+    .badge-success {
+      background: var(--success-soft);
+      color: #15803d;
+    }
+
+    .badge-danger {
+      background: var(--danger-soft);
+      color: #b91c1c;
+    }
+
+    .admin-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .admin-row .input-wrap {
+      flex: 1;
+    }
+
+    .btn-reset-auto {
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 11px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-reset-auto:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .radio-row {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .radio-pill {
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+      background: var(--surface-soft);
+      color: var(--text-muted);
+    }
+
+    .radio-pill.active {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      color: var(--primary-text);
+    }
+
+    .submit-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .btn-primary {
+      width: 100%;
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      border-radius: 11px;
+      padding: 13px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-accent {
+      width: 100%;
+      background: var(--accent);
+      color: #ffffff;
+      border: none;
+      border-radius: 11px;
+      padding: 13px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .btn-accent:hover {
+      background: #0369a1;
+    }
+
+    .btn-secondary {
+      background: var(--surface-soft);
+      color: var(--text);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 13px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .btn-danger-outline {
+      background: #ffffff;
+      color: var(--danger);
+      border: 1.5px solid #fecaca;
+      border-radius: 10px;
+      padding: 9px 13px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-danger-outline:hover {
+      background: var(--danger-soft);
+    }
+
+    /* Transaction List */
+    .filter-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    @media (min-width: 560px) {
+      .filter-bar {
+        grid-template-columns: 1fr 1fr 1fr;
+      }
+    }
+
+    .tx-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .tx-item {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      background: var(--surface-soft);
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .tx-left {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .tx-top {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 3px;
+    }
+
+    .tx-type {
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .tx-time {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .tx-nominal {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .tx-note {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      word-break: break-word;
+    }
+
+    .tx-right {
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .tx-admin {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--primary);
+    }
+
+    .tx-actions {
+      display: flex;
+      gap: 5px;
+      justify-content: flex-end;
+      margin-top: 7px;
+      flex-wrap: wrap;
+    }
+
+    .icon-btn {
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--text-muted);
+      border-radius: 7px;
+      padding: 5px 8px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .icon-btn.print-btn {
+      border-color: #bae6fd;
+      background: #f0f9ff;
+      color: #0369a1;
+    }
+
+    .icon-btn.print-btn:hover {
+      background: #e0f2fe;
+    }
+
+    .icon-btn.del:hover {
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 28px 14px;
+      color: var(--text-muted);
+      font-size: 13.5px;
+    }
+
+    /* Tier Table */
+    .tier-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .tier-head {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 8px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    @media (min-width: 540px) {
+      .two-col {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    /* Audit Result Box */
+    .audit-box {
+      border-radius: 12px;
+      padding: 14px;
+      margin-top: 12px;
+      border: 1.5px solid var(--border);
+      background: var(--surface-soft);
+    }
+
+    .audit-box.ok {
+      background: var(--success-soft);
+      border-color: #86efac;
+      color: #14532d;
+    }
+
+    .audit-box.diff {
+      background: var(--danger-soft);
+      border-color: #fca5a5;
+      color: #7f1d1d;
+    }
+
+    .audit-box.plus {
+      background: var(--amber-soft);
+      border-color: #fcd34d;
+      color: #78350f;
+    }
+
+    /* Receipt Paper Preview */
+    .receipt-paper {
+      background: #fffdf7;
+      border: 1px dashed #cbd5e1;
+      border-radius: 10px;
+      padding: 14px 12px;
+      font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+      font-size: 12px;
+      line-height: 1.45;
+      white-space: pre;
+      overflow-x: auto;
+      color: #0f172a;
+      margin-bottom: 12px;
+    }
+
+    .bt-status-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      font-size: 12.5px;
+      flex-wrap: wrap;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 60;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--surface);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 460px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 18px;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);
+    }
+
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .modal-head h3 {
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .modal-close {
+      border: none;
+      background: var(--surface-soft);
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      font-size: 18px;
+      cursor: pointer;
+      color: var(--text-muted);
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+      margin-top: 14px;
+      flex-wrap: wrap;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 84px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #0f172a;
+      color: #ffffff;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.22s ease;
+      z-index: 80;
+      white-space: nowrap;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.25);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .helper-text {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 5px;
+    }
+
+    .step-list {
+      padding-left: 18px;
+      font-size: 13px;
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin: 10px 0 14px;
+    }
+
+    /* Print Thermal Fallback */
+    #printOnlyArea {
+      display: none;
+    }
+
+    @media print {
+      body > *:not(#printOnlyArea) {
+        display: none !important;
+      }
+      #printOnlyArea {
+        display: block !important;
+        font-family: ui-monospace, 'Courier New', monospace;
+        font-size: 12px;
+        line-height: 1.4;
+        white-space: pre;
+        color: #000000;
+        padding: 4mm;
+      }
+    }
+
+    /* V3: Pengaturan Struk & Logo (slider ukuran), Modal 3 Pilihan TRFBT & Web Share Target */
+    .logo-settings-card {
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      background: var(--surface-soft);
+      margin-bottom: 14px;
+      text-align: center;
+    }
+    .logo-preview-stage {
+      width: 100%;
+      max-width: 240px;
+      min-height: 92px;
+      margin: 0 auto 12px auto;
+      border-radius: 12px;
+      border: 1.5px dashed var(--border);
+      background: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+      overflow: hidden;
+    }
+    .logo-preview-thumb {
+      max-height: 110px;
+      object-fit: contain;
+      filter: grayscale(100%) contrast(135%);
+      display: none;
+    }
+    .logo-preview-thumb.show { display: block; }
+    .logo-empty-hint {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .logo-slider-row {
+      max-width: 260px;
+      margin: 0 auto 12px auto;
+      text-align: left;
+    }
+    .logo-slider-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+    .logo-slider-row input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+    .logo-btn-row {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .receipt-logo-preview {
+      display: none;
+      max-height: 100px;
+      object-fit: contain;
+      margin: 0 auto 10px auto;
+      filter: grayscale(100%) contrast(140%);
+    }
+    .receipt-logo-preview.show { display: block; }
+    .share-choice-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .share-choice-btn {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      text-align: left;
+      padding: 13px 14px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      background: #ffffff;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .share-choice-btn:hover, .share-choice-btn:active {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+    .share-choice-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+    .share-choice-btn strong {
+      display: block;
+      font-size: 14px;
+      color: var(--text);
+    }
+    .share-choice-btn span {
+      display: block;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+    .pln-sub-choice {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 8px;
+      padding: 10px;
+      border-radius: 10px;
+      background: #fefce8;
+      border: 1px solid #fde047;
+    }
+    .share-preview-banner {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+    .share-preview-banner img {
+      width: 52px;
+      height: 52px;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .scanned-chip-bar {
+      display: none;
+      margin-bottom: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #ecfeff;
+      border: 1px solid #a5f3fc;
+      font-size: 12px;
+      color: #155e75;
+    }
+    .scanned-chip-bar.show { display: block; }
+    #printOnlyLogo {
+      display: none;
+      max-height: 24mm;
+      object-fit: contain;
+      margin: 0 auto 6px auto;
+      filter: grayscale(100%) contrast(150%);
+    }
+    #printOnlyLogo.show { display: block; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="5" width="20" height="14" rx="2"></rect>
+            <line x1="2" y1="10" x2="22" y2="10"></line>
+          </svg>
+        </div>
+        <div>
+          <h1>Buku Mini ATM</h1>
+          <p>Multi-Bank · Struk TRFBT &amp; Bluetooth</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button type="button" class="btn-header" id="openPrinterBtn">
+          <span class="bt-dot" id="headerBtDot"></span>
+          <span id="headerBtLabel">Printer BT</span>
+        </button>
+        <button type="button" class="btn-header" id="openInstallBtn">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          Instal
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Ringkasan Utama -->
+    <section class="summary-grid" aria-label="Ringkasan Keuangan">
+      <div class="stat-card highlight">
+        <div class="stat-label">Laba Admin Hari Ini</div>
+        <div class="stat-value" id="statProfitToday">Rp 0</div>
+        <div class="stat-sub" id="statTxToday">0 transaksi · Bulan ini Rp 0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Kas Tunai (Laci)</div>
+        <div class="stat-value" id="statCash">Rp 0</div>
+        <div class="stat-sub" id="statCashPct">50% dari aset</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Total Semua Bank</div>
+        <div class="stat-value" id="statBank">Rp 0</div>
+        <div class="stat-sub" id="statBankPct">1 akun bank</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Total Aset Kerja</div>
+        <div class="stat-value" id="statTotalAsset">Rp 0</div>
+        <div class="stat-sub" id="statTotalProfitAll">Total laba: Rp 0</div>
+      </div>
+    </section>
+
+    <!-- Daftar Saldo Kas & Semua Akun Bank -->
+    <section class="accounts-card" aria-label="Daftar Saldo Akun">
+      <div class="accounts-head">
+        <strong>Saldo Kas &amp; Akun Bank</strong>
+        <button type="button" class="btn-secondary" id="openAddAccountBtn" style="padding:6px 11px;font-size:12px">+ Tambah Akun Bank</button>
+      </div>
+      <div class="accounts-grid" id="accountsGrid"></div>
+    </section>
+
+    <!-- Rasio Likuiditas -->
+    <section class="liquidity-card">
+      <div class="liq-head">
+        <strong>Keseimbangan Kas Tunai vs Total Rekening Bank</strong>
+        <span id="liqStatus" class="badge badge-success">Seimbang</span>
+      </div>
+      <div class="liq-track">
+        <div class="liq-cash" id="liqCashBar" style="width: 50%"></div>
+        <div class="liq-bank" id="liqBankBar" style="width: 50%"></div>
+      </div>
+      <div class="liq-legend">
+        <span><span class="dot" style="background:#0f766e"></span>Tunai: <strong id="liqCashText">50%</strong></span>
+        <span><span class="dot" style="background:#0284c7"></span>Semua Bank: <strong id="liqBankText">50%</strong></span>
+      </div>
+    </section>
+
+    <!-- Navigasi Desktop -->
+    <nav class="desktop-tabs" aria-label="Menu Utama">
+      <button type="button" class="tab-btn active" data-tab="input">Catat Transaksi</button>
+      <button type="button" class="tab-btn" data-tab="riwayat">Riwayat (<span id="tabCount">0</span>)</button>
+      <button type="button" class="tab-btn" data-tab="tutup">Tutup Buku &amp; Modal</button>
+      <button type="button" class="tab-btn" data-tab="tarif">Tarif &amp; Struk</button>
+    </nav>
+
+    <!-- VIEW 1: CATAT TRANSAKSI -->
+    <section class="view active" id="view-input">
+      <div class="card">
+        <div class="card-title">
+          <span>Transaksi Baru</span>
+          <span class="badge badge-auto" id="activeRuleBadge">Tarif Otomatis Aktif</span>
+        </div>
+
+        <!-- Scan Screenshot Bukti Transfer ala TRFBT -->
+        <div class="scan-box">
+          <div class="scan-box-text">
+            <strong>Scan Screenshot Bukti Transfer (Ala TRFBT)</strong>
+            <span>Tekan <strong>Bagikan / Share</strong> dari aplikasi bank/e-Wallet ke <strong>Buku Mini ATM</strong> (atau pilih screenshot di sini) lalu pilih TF, PPOB, atau Listrik</span>
+          </div>
+          <button type="button" class="btn-secondary" id="triggerScanBtn" style="border-color:#0284c7;color:#0369a1;background:#ffffff">Pilih Screenshot</button>
+          <input type="file" id="scanScreenshotInput" accept="image/*" style="display:none">
+        </div>
+
+        <div class="scan-preview-wrap" id="scanPreviewWrap">
+          <img id="scanThumbImg" class="scan-thumb" alt="Pratinjau screenshot bukti transfer">
+          <div class="scan-status">
+            <strong id="scanStatusTitle">Membaca bukti transfer...</strong>
+            <div class="helper-text" id="scanStatusDesc" style="margin-top:2px">Menarik nominal, tujuan, penerima, dan nomor referensi secara otomatis.</div>
+          </div>
+          <button type="button" class="icon-btn del" id="clearScanBtn">&times;</button>
+        </div>
+
+        <form id="txForm">
+          <div class="type-grid" id="txTypeGrid">
+            <button type="button" class="type-btn active" data-type="tarik">Tarik Tunai<span>Bank (+) · Tunai (-)</span></button>
+            <button type="button" class="type-btn" data-type="setor">Setor Tunai<span>Tunai (+) · Bank (-)</span></button>
+            <button type="button" class="type-btn" data-type="transfer">Transfer<span>Tunai (+) · Bank (-)</span></button>
+            <button type="button" class="type-btn" data-type="ppob">PPOB / Tagihan<span>Tunai (+) · Bank (-)</span></button>
+          </div>
+
+          <div class="field">
+            <label for="txBankAccount">
+              <span>Akun Bank / E-Wallet yang Dipakai</span>
+              <button type="button" class="icon-btn" id="quickAddBankFromFormBtn">+ Tambah Bank</button>
+            </label>
+            <select id="txBankAccount"></select>
+          </div>
+
+          <div class="field">
+            <label for="txNominal">
+              <span>Jumlah Transaksi (Nominal)</span>
+            </label>
+            <div class="input-wrap">
+              <span class="input-prefix">Rp</span>
+              <input type="text" inputmode="numeric" id="txNominal" class="has-prefix" placeholder="0" autocomplete="off" required>
+            </div>
+            <div class="quick-chips">
+              <button type="button" class="chip" data-add="100000">+100 rb</button>
+              <button type="button" class="chip" data-add="500000">+500 rb</button>
+              <button type="button" class="chip" data-add="1000000">+1 jt</button>
+              <button type="button" class="chip" data-add="2000000">+2 jt</button>
+              <button type="button" class="chip" data-clear="1">Hapus</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="txAdmin">
+              <span>Biaya Admin (Laba Agen)</span>
+              <span id="adminModeBadge" class="badge badge-auto">Otomatis</span>
+            </label>
+            <div class="admin-row">
+              <div class="input-wrap">
+                <span class="input-prefix">Rp</span>
+                <input type="text" inputmode="numeric" id="txAdmin" class="has-prefix" placeholder="0" autocomplete="off" required>
+              </div>
+              <button type="button" class="btn-reset-auto" id="resetAutoAdminBtn" title="Kembalikan ke tarif otomatis">Otomatis</button>
+            </div>
+            <p class="helper-text" id="adminFormulaHint">Mengikuti aturan tarif otomatis. Ketik angka langsung jika ingin mengubah manual.</p>
+          </div>
+
+          <div class="field">
+            <label>Admin Masuk Ke</label>
+            <div class="radio-row" id="adminTargetRow">
+              <button type="button" class="radio-pill active" data-target="cash">Kas Tunai (Laci)</button>
+              <button type="button" class="radio-pill" data-target="bank">Akun Bank Terpilih</button>
+            </div>
+          </div>
+
+          <!-- Ringkasan Otomatis dari Share Bank / Screenshot (muncul otomatis saat ada bukti masuk) -->
+          <div class="scanned-chip-bar" id="scannedSummaryBar">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+              <strong id="scannedKindBadge">Format Struk: Transfer Bank (TF)</strong>
+              <button type="button" class="icon-btn" id="openScannedDetailBtn" style="padding:4px 8px;font-size:11px;background:#ffffff">Edit Detail</button>
+            </div>
+            <div id="scannedDetailSummary" style="margin-top:4px;line-height:1.45"></div>
+          </div>
+
+          <label class="checkbox-row">
+            <input type="checkbox" id="autoOpenReceipt">
+            <span>Buka pratinjau struk otomatis setelah disimpan</span>
+          </label>
+
+          <div class="submit-row">
+            <button type="submit" class="btn-primary">Simpan Transaksi</button>
+            <button type="button" class="btn-accent" id="saveAndPrintBtn">Simpan &amp; Cetak Struk</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Transaksi Terakhir Hari Ini -->
+      <div class="card">
+        <div class="card-title">
+          <span>Transaksi Hari Ini</span>
+          <button type="button" class="icon-btn" id="seedDemoBtn">Isi 3 Contoh</button>
+        </div>
+        <div id="todayTxList" class="tx-list"></div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: RIWAYAT -->
+    <section class="view" id="view-riwayat">
+      <div class="card">
+        <div class="card-title">
+          <span>Riwayat Transaksi</span>
+          <strong style="color:var(--primary);font-size:13.5px" id="filteredProfitLabel">Laba: Rp 0</strong>
+        </div>
+
+        <div class="filter-bar">
+          <select id="filterPeriod">
+            <option value="today">Hari Ini</option>
+            <option value="month">Bulan Ini</option>
+            <option value="all">Semua Waktu</option>
+            <option value="date">Pilih Tanggal</option>
+          </select>
+          <select id="filterType">
+            <option value="all">Semua Jenis</option>
+            <option value="tarik">Tarik Tunai</option>
+            <option value="setor">Setor Tunai</option>
+            <option value="transfer">Transfer</option>
+            <option value="ppob">PPOB / Tagihan</option>
+          </select>
+          <select id="filterAccount">
+            <option value="all">Semua Akun Bank</option>
+          </select>
+          <input type="date" id="filterDate" style="display:none">
+        </div>
+
+        <div id="historyTxList" class="tx-list"></div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: TUTUP BUKU & MODAL -->
+    <section class="view" id="view-tutup">
+      <div class="card">
+        <div class="card-title">Cek Selisih Tutup Buku</div>
+        <p class="helper-text" style="margin-bottom:12px">Masukkan uang fisik di laci dan saldo aktual di setiap rekening/aplikasi saat ini untuk mengecek selisih.</p>
+        <div class="two-col" id="auditInputsGrid"></div>
+        <button type="button" class="btn-primary" id="runAuditBtn">Hitung Selisih Sekarang</button>
+        <div id="auditResult"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>Edit Semua Saldo &amp; Kelola Akun Bank</span>
+          <button type="button" class="btn-secondary" id="addBankFromTutupBtn" style="padding:6px 11px;font-size:12px">+ Tambah Akun Bank</button>
+        </div>
+        <p class="helper-text" style="margin-bottom:12px">Ubah langsung saldo terkini Kas Tunai atau rekening bank mana saja tanpa mengubah catatan laba admin.</p>
+        <div id="manageAccountsList" class="tx-list"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Pindah Saldo (Antar Kas &amp; Bank)</div>
+        <p class="helper-text" style="margin-bottom:10px">Gunakan saat setor tunai ke bank sendiri, tarik modal dari ATM, atau pindah saldo antar rekening bank. Tidak mengubah laba admin.</p>
+        <div class="two-col">
+          <div class="field">
+            <label for="rebalanceFrom">Dari Akun (Saldo -)</label>
+            <select id="rebalanceFrom"></select>
+          </div>
+          <div class="field">
+            <label for="rebalanceTo">Ke Akun (Saldo +)</label>
+            <select id="rebalanceTo"></select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="rebalanceAmt">Nominal Pindah</label>
+          <div class="input-wrap">
+            <span class="input-prefix">Rp</span>
+            <input type="text" inputmode="numeric" id="rebalanceAmt" class="has-prefix" placeholder="0">
+          </div>
+        </div>
+        <button type="button" class="btn-secondary" id="applyRebalanceBtn" style="width:100%">Catat Pindah Saldo</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>Backup Semua Transaksi ke Email</span>
+          <span class="badge badge-auto">Gmail / Email</span>
+        </div>
+        <p class="helper-text" style="margin-bottom:10px">Kirim ringkasan saldo, total laba admin, dan seluruh catatan transaksi langsung ke email Anda. Jika transaksi sangat banyak, file CSV/JSON juga ikut diunduh untuk dilampirkan.</p>
+        <div class="two-col">
+          <div class="field">
+            <label for="backupEmailInput">Alamat Email Tujuan</label>
+            <input type="text" inputmode="email" id="backupEmailInput" placeholder="contoh: agenku@gmail.com" maxlength="80">
+          </div>
+          <div class="field">
+            <label for="backupEmailScope">Cakupan Transaksi</label>
+            <select id="backupEmailScope">
+              <option value="all">Semua Transaksi</option>
+              <option value="month">Bulan Ini</option>
+              <option value="today">Hari Ini</option>
+            </select>
+          </div>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px">
+          <button type="button" class="btn-primary" id="backupViaMailtoBtn" style="flex:1;min-width:160px">Kirim ke Aplikasi Email</button>
+          <button type="button" class="btn-accent" id="backupViaGmailBtn" style="flex:1;min-width:160px">Buka di Gmail Web</button>
+          <button type="button" class="btn-secondary" id="copyEmailBackupBtn" style="width:100%">Salin Teks Laporan + Unduh Lampiran CSV</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Ekspor &amp; Cadangan Data</div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px">
+          <button type="button" class="btn-secondary" id="exportCsvBtn">Unduh CSV (Excel)</button>
+          <button type="button" class="btn-secondary" id="exportJsonBtn">Backup JSON</button>
+          <button type="button" class="btn-secondary" id="importJsonBtn">Pulihkan JSON</button>
+          <input type="file" id="importJsonFile" accept=".json" style="display:none">
+          <button type="button" class="btn-danger-outline" id="clearAllTxBtn">Reset Semua Transaksi</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 4: TARIF & STRUK -->
+    <section class="view" id="view-tarif">
+      <!-- Pengaturan Struk & Printer Bluetooth -->
+      <div class="card">
+        <div class="card-title">
+          <span>Identitas Struk &amp; Printer Bluetooth</span>
+          <span class="badge badge-auto" id="settingsBtStatus">Belum Terhubung</span>
+        </div>
+
+        <div class="bt-status-bar">
+          <div>
+            <strong id="btDeviceNameText">Printer belum dipilih</strong>
+            <div class="helper-text" style="margin-top:2px">Mendukung printer thermal Bluetooth 58mm / 80mm (ESC/POS)</div>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button type="button" class="btn-secondary" id="connectBtBtn">Hubungkan BT</button>
+            <button type="button" class="btn-secondary" id="testPrintBtBtn">Tes Cetak</button>
+            <button type="button" class="btn-danger-outline" id="disconnectBtBtn" style="display:none">Putuskan</button>
+          </div>
+        </div>
+
+        <!-- Pengaturan Logo Printer (Ala Contoh) -->
+        <div class="logo-settings-card">
+          <div class="logo-preview-stage">
+            <img id="storeLogoPreview" class="logo-preview-thumb" alt="Pratinjau logo struk">
+            <span id="storeLogoEmptyHint" class="logo-empty-hint">Belum ada logo. Ketuk Pilih Logo untuk menambahkan logo toko pada struk.</span>
+          </div>
+          <div class="logo-slider-row">
+            <div class="logo-slider-head">
+              <span>Ukuran Logo</span>
+              <span id="logoSizePercentText" style="color:var(--primary)">40%</span>
+            </div>
+            <input type="range" id="logoSizeSlider" min="20" max="100" step="2" value="40">
+          </div>
+          <div class="logo-btn-row">
+            <button type="button" class="btn-secondary" id="uploadLogoBtn" style="border-color:var(--primary);color:var(--primary);background:#ffffff;padding:8px 16px">Ganti / Pilih Logo</button>
+            <button type="button" class="btn-danger-outline" id="removeLogoBtn" style="padding:8px 16px;display:none">Hapus</button>
+            <input type="file" id="storeLogoInput" accept="image/*" style="display:none">
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="field">
+            <label for="storeNameInput">Nama Usaha / Toko</label>
+            <input type="text" id="storeNameInput" maxlength="32" placeholder="AGEN MINI ATM">
+          </div>
+          <div class="field">
+            <label for="storeFontSizeSelect">Ukuran Font Toko</label>
+            <select id="storeFontSizeSelect">
+              <option value="normal">Normal</option>
+              <option value="large">Besar (Tinggi 2x)</option>
+              <option value="xlarge">Sangat Besar (2x2)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="field">
+            <label for="storePhoneInput">Alamat / Kontak</label>
+            <input type="text" id="storePhoneInput" maxlength="40" placeholder="Alamat toko / No. HP">
+          </div>
+          <div class="field">
+            <label for="storeFooterInput">Pesan Footer</label>
+            <input type="text" id="storeFooterInput" maxlength="48" placeholder="Terima Kasih">
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="paperWidthSelect">Ukuran Kertas Thermal</label>
+          <select id="paperWidthSelect">
+            <option value="32">58mm (32 karakter)</option>
+            <option value="48">80mm (48 karakter)</option>
+          </select>
+        </div>
+
+        <label class="checkbox-row" style="margin-bottom:6px">
+          <input type="checkbox" id="showLogoOnReceipt">
+          <span>Cetak logo di bagian atas struk (Bluetooth &amp; Gambar)</span>
+        </label>
+
+        <label class="checkbox-row">
+          <input type="checkbox" id="showAdminOnReceipt">
+          <span>Tampilkan Biaya Admin pada struk pelanggan</span>
+        </label>
+
+        <button type="button" class="btn-primary" id="saveReceiptSettingsBtn" style="width:100%">Simpan Pengaturan</button>
+      </div>
+
+      <!-- Pengaturan Admin Otomatis -->
+      <div class="card">
+        <div class="card-title">Pengaturan Admin Otomatis</div>
+        <div class="field">
+          <label for="ruleModeSelect">Metode Hitung Otomatis</label>
+          <select id="ruleModeSelect">
+            <option value="tier">Berjenjang (Sesuai Rentang Nominal)</option>
+            <option value="step">Kelipatan Nominal (Contoh: Rp 5.000 per Rp 1.000.000)</option>
+          </select>
+        </div>
+
+        <div id="tierSettingsBox">
+          <div class="tier-head">
+            <span>Sampai Nominal (Rp)</span>
+            <span>Biaya Admin (Rp)</span>
+            <span></span>
+          </div>
+          <div id="tierList"></div>
+          <button type="button" class="btn-secondary" id="addTierBtn" style="margin-top:6px">+ Tambah Tingkatan</button>
+
+          <div class="two-col" style="margin-top:14px">
+            <div class="field">
+              <label for="overflowStepInput">Di Atas Batas Maks: Per Kelipatan (Rp)</label>
+              <input type="text" inputmode="numeric" id="overflowStepInput">
+            </div>
+            <div class="field">
+              <label for="overflowFeeInput">Tambahan Admin per Kelipatan (Rp)</label>
+              <input type="text" inputmode="numeric" id="overflowFeeInput">
+            </div>
+          </div>
+        </div>
+
+        <div id="stepSettingsBox" style="display:none">
+          <div class="two-col">
+            <div class="field">
+              <label for="stepUnitInput">Setiap Kelipatan Nominal (Rp)</label>
+              <input type="text" inputmode="numeric" id="stepUnitInput">
+            </div>
+            <div class="field">
+              <label for="stepFeeInput">Biaya Admin per Kelipatan (Rp)</label>
+              <input type="text" inputmode="numeric" id="stepFeeInput">
+            </div>
+          </div>
+        </div>
+
+        <button type="button" class="btn-primary" id="saveRulesBtn" style="margin-top:8px">Simpan Aturan Tarif</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Uji Simulasi Tarif Otomatis</div>
+        <div class="field">
+          <label for="simNominalInput">Masukkan Contoh Nominal Transaksi</label>
+          <div class="input-wrap">
+            <span class="input-prefix">Rp</span>
+            <input type="text" inputmode="numeric" id="simNominalInput" class="has-prefix" value="1.500.000">
+          </div>
+        </div>
+        <div style="font-size:14px">
+          Admin otomatis terhitung: <strong style="color:var(--primary);font-size:16px" id="simResultText">Rp 15.000</strong>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Navigasi Bawah Mobile -->
+  <nav class="bottom-nav" aria-label="Navigasi Mobile">
+    <button type="button" class="nav-item active" data-tab="input">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="16"></line><line x1="8" y1="12" x2="16" y2="12"></line></svg>
+      Catat
+    </button>
+    <button type="button" class="nav-item" data-tab="riwayat">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
+      Riwayat
+    </button>
+    <button type="button" class="nav-item" data-tab="tutup">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
+      Tutup Buku
+    </button>
+    <button type="button" class="nav-item" data-tab="tarif">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
+      Tarif &amp; Struk
+    </button>
+  </nav>
+
+  <!-- Modal Tambah / Edit Saldo Akun -->
+  <div class="modal-backdrop" id="accountModal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="accountModalTitle">
+      <div class="modal-head">
+        <h3 id="accountModalTitle">Tambah Akun Bank</h3>
+        <button type="button" class="modal-close" id="closeAccountModal">&times;</button>
+      </div>
+      <form id="accountForm">
+        <input type="hidden" id="accEditId">
+        <div class="field">
+          <label for="accNameInput">Nama Akun / Bank / E-Wallet</label>
+          <input type="text" id="accNameInput" placeholder="Contoh: BCA, Mandiri, BNI, SeaBank, DANA" maxlength="32" required>
+        </div>
+        <div class="field">
+          <label for="accBalanceInput">Saldo Saat Ini (Bisa Diedit Kapan Saja)</label>
+          <div class="input-wrap">
+            <span class="input-prefix">Rp</span>
+            <input type="text" inputmode="numeric" id="accBalanceInput" class="has-prefix" placeholder="0">
+          </div>
+          <p class="helper-text" id="accBalanceHint">Mengubah saldo di sini langsung menyesuaikan posisi saldo terkini tanpa mengubah laba admin.</p>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-danger-outline" id="deleteAccountBtn" style="display:none;margin-right:auto">Hapus Akun</button>
+          <button type="button" class="btn-secondary" id="cancelAccountBtn">Batal</button>
+          <button type="submit" class="btn-primary" style="width:auto">Simpan Akun</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Pratinjau & Cetak Struk Bluetooth Ala TRFBT -->
+  <div class="modal-backdrop" id="receiptModal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="receiptModalTitle">
+      <div class="modal-head">
+        <h3 id="receiptModalTitle">Pratinjau &amp; Cetak Struk (TRFBT)</h3>
+        <button type="button" class="modal-close" id="closeReceiptModal">&times;</button>
+      </div>
+      <div class="receipt-paper" id="receiptPaperBox">
+        <img id="receiptLogoImg" class="receipt-logo-preview" alt="Logo Struk">
+        <div id="receiptPreviewText"></div>
+      </div>
+      <p class="helper-text" id="receiptBtNotice" style="margin-bottom:10px"></p>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <button type="button" class="btn-primary" id="printViaBtBtn">Cetak via Printer Bluetooth (ESC/POS)</button>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <button type="button" class="btn-secondary" id="downloadReceiptPngBtn">Unduh Gambar (WA)</button>
+          <button type="button" class="btn-secondary" id="printViaBrowserBtn">Cetak Sistem / RawBT</button>
+        </div>
+        <button type="button" class="btn-secondary" id="copyReceiptBtn" style="width:100%">Salin Teks Struk</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- Modal Pilihan Jenis Struk Ala TRFBT (Muncul Saat Bagikan dari Bank / Pilih Screenshot) -->
+  <div class="modal-backdrop" id="shareModeModal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="shareModeModalTitle">
+      <div class="modal-head" style="margin-bottom:4px">
+        <h3 id="shareModeModalTitle">Pilih Jenis Struk</h3>
+        <button type="button" class="modal-close" id="closeShareModeModal">&times;</button>
+      </div>
+      <p class="helper-text" style="margin-top:0;margin-bottom:10px">Pilih jenis yang sesuai dengan gambar yang Anda bagikan.</p>
+      <div class="share-preview-banner">
+        <img id="shareModeThumb" alt="Bukti transaksi yang dibagikan">
+        <div style="font-size:12px;color:var(--text-muted)">
+          <strong style="color:var(--text);display:block;font-size:13px" id="shareModeSourceText">Bukti transaksi diterima</strong>
+          Nomor referensi &amp; nominal akan ditarik otomatis.
+        </div>
+      </div>
+      <div class="share-choice-grid">
+        <button type="button" class="share-choice-btn" data-share-pick="tf" style="border-color:var(--primary)">
+          <div class="share-choice-icon" style="background:#e0e7ff;color:#4338ca">&#8644;</div>
+          <div style="flex:1">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
+              <strong>Bukti Transfer</strong>
+              <span class="badge" style="background:#4338ca;color:#ffffff;font-size:10px;padding:2px 8px">Saran</span>
+            </div>
+            <span>Transfer antar bank atau e-wallet</span>
+          </div>
+        </button>
+        <button type="button" class="share-choice-btn" data-share-pick="pln_token">
+          <div class="share-choice-icon" style="background:#fef3c7;color:#d97706">&#9889;</div>
+          <div style="flex:1">
+            <strong>Token Listrik</strong>
+            <span>Pembelian token PLN prabayar</span>
+          </div>
+        </button>
+        <button type="button" class="share-choice-btn" data-share-pick="ppob">
+          <div class="share-choice-icon" style="background:#dcfce7;color:#15803d">&#128196;</div>
+          <div style="flex:1">
+            <strong>Tagihan &amp; PPOB</strong>
+            <span>PDAM, BPJS, PLN pascabayar, cicilan, pulsa, dll</span>
+          </div>
+        </button>
+      </div>
+      <button type="button" class="btn-secondary" id="cancelShareModeBtn" style="width:100%;margin-top:12px">Batal</button>
+    </div>
+  </div>
+
+  <!-- Modal Edit Detail Hasil Scan (Hanya dibuka jika ingin koreksi manual) -->
+  <div class="modal-backdrop" id="scannedDetailModal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="scannedDetailModalTitle">
+      <div class="modal-head">
+        <h3 id="scannedDetailModalTitle">Koreksi Detail Struk</h3>
+        <button type="button" class="modal-close" id="closeScannedDetailModal">&times;</button>
+      </div>
+      <form id="scannedDetailForm">
+        <div class="field">
+          <label for="sdKindSelect">Format Struk</label>
+          <select id="sdKindSelect">
+            <option value="tf">Transfer Bank (TF)</option>
+            <option value="ppob">PPOB / E-Wallet</option>
+            <option value="pln_token">Token Listrik PLN</option>
+            <option value="pln_tagihan">Listrik Bulanan PLN</option>
+          </select>
+        </div>
+        <div class="field" id="sdBankWrap">
+          <label for="sdDestBank" id="sdLblBank">Bank / Layanan Tujuan</label>
+          <input type="text" id="sdDestBank" maxlength="32">
+        </div>
+        <div class="field">
+          <label for="sdRecipient" id="sdLblRecipient">Nama Penerima / Pelanggan</label>
+          <input type="text" id="sdRecipient" maxlength="34">
+        </div>
+        <div class="field">
+          <label for="sdDestNumber" id="sdLblNumber">No. Rekening / HP / ID Pel</label>
+          <input type="text" id="sdDestNumber" maxlength="28">
+        </div>
+        <div class="field">
+          <label for="sdRefNo">No. Referensi / SN</label>
+          <input type="text" id="sdRefNo" maxlength="32">
+        </div>
+        <div id="sdPlnFields" style="display:none">
+          <div class="two-col">
+            <div class="field">
+              <label for="sdPlnTarif">Tarif / Daya</label>
+              <input type="text" id="sdPlnTarif" placeholder="R1/900VA" maxlength="20">
+            </div>
+            <div class="field" id="sdPlnKwhWrap">
+              <label for="sdPlnKwh">Jumlah kWh</label>
+              <input type="text" id="sdPlnKwh" placeholder="66,4 kWh" maxlength="18">
+            </div>
+            <div class="field" id="sdPlnPeriodWrap" style="display:none">
+              <label for="sdPlnPeriod">BL/TH</label>
+              <input type="text" id="sdPlnPeriod" placeholder="DES 2026" maxlength="20">
+            </div>
+          </div>
+          <div class="field" id="sdPlnTokenWrap">
+            <label for="sdPlnToken">No. Token / Stroom (20 Digit)</label>
+            <input type="text" id="sdPlnToken" placeholder="1234-5678-9012-3456-7890" maxlength="28" style="font-family:monospace;font-weight:700">
+          </div>
+          <div class="field" id="sdPlnStandWrap" style="display:none">
+            <label for="sdPlnStand">Stand Meter</label>
+            <input type="text" id="sdPlnStand" placeholder="0012450 - 0012610" maxlength="28">
+          </div>
+        </div>
+        <div class="field">
+          <label for="sdNote">Catatan (Opsional)</label>
+          <input type="text" id="sdNote" maxlength="80">
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" id="cancelScannedDetailBtn">Batal</button>
+          <button type="submit" class="btn-primary" style="width:auto">Terapkan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Edit Transaksi -->
+  <div class="modal-backdrop" id="editModal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
+      <div class="modal-head">
+        <h3 id="editModalTitle">Edit Transaksi</h3>
+        <button type="button" class="modal-close" id="closeEditModal">&times;</button>
+      </div>
+      <form id="editTxForm">
+        <input type="hidden" id="editTxId">
+        <div class="field">
+          <label for="editTxType">Jenis Transaksi</label>
+          <select id="editTxType">
+            <option value="tarik">Tarik Tunai</option>
+            <option value="setor">Setor Tunai</option>
+            <option value="transfer">Transfer</option>
+            <option value="ppob">PPOB / Tagihan</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="editTxBankAccount">Akun Bank</label>
+          <select id="editTxBankAccount"></select>
+        </div>
+        <div class="field">
+          <label for="editTxNominal">Nominal Transaksi</label>
+          <div class="input-wrap">
+            <span class="input-prefix">Rp</span>
+            <input type="text" inputmode="numeric" id="editTxNominal" class="has-prefix" required>
+          </div>
+        </div>
+        <div class="field">
+          <label for="editTxAdmin">
+            <span>Biaya Admin (Laba)</span>
+            <button type="button" class="icon-btn" id="editAutoAdminBtn">Hitung Otomatis</button>
+          </label>
+          <div class="input-wrap">
+            <span class="input-prefix">Rp</span>
+            <input type="text" inputmode="numeric" id="editTxAdmin" class="has-prefix" required>
+          </div>
+        </div>
+        <div class="field">
+          <label for="editTxTarget">Admin Masuk Ke</label>
+          <select id="editTxTarget">
+            <option value="cash">Kas Tunai (Laci)</option>
+            <option value="bank">Akun Bank Terpilih</option>
+          </select>
+        </div>
+        <div class="two-col">
+          <div class="field">
+            <label for="editTxDestBank">Bank / Tujuan</label>
+            <input type="text" id="editTxDestBank" maxlength="28">
+          </div>
+          <div class="field">
+            <label for="editTxRecipient">Nama Penerima</label>
+            <input type="text" id="editTxRecipient" maxlength="32">
+          </div>
+        </div>
+        <div class="two-col">
+          <div class="field">
+            <label for="editTxDestNumber">No. Rekening / HP</label>
+            <input type="text" id="editTxDestNumber" maxlength="28">
+          </div>
+          <div class="field">
+            <label for="editTxRefNo">No. Referensi</label>
+            <input type="text" id="editTxRefNo" maxlength="28">
+          </div>
+        </div>
+        <div class="field">
+          <label for="editTxNote">Catatan</label>
+          <input type="text" id="editTxNote" maxlength="80">
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" id="cancelEditBtn">Batal</button>
+          <button type="submit" class="btn-primary" style="width:auto">Simpan Perubahan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Konfirmasi -->
+  <div class="modal-backdrop" id="confirmModal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+      <div class="modal-head">
+        <h3 id="confirmTitle">Konfirmasi</h3>
+        <button type="button" class="modal-close" id="closeConfirmModal">&times;</button>
+      </div>
+      <p id="confirmMessage" style="font-size:13.5px;color:var(--text-muted)"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" id="cancelConfirmBtn">Batal</button>
+        <button type="button" class="btn-danger-outline" id="okConfirmBtn">Ya, Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Instal Aplikasi -->
+  <div class="modal-backdrop" id="installModal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="installTitle">
+      <div class="modal-head">
+        <h3 id="installTitle">Pasang Aplikasi ke HP / PC</h3>
+        <button type="button" class="modal-close" id="closeInstallModal">&times;</button>
+      </div>
+      <p style="font-size:13px;color:var(--text-muted)">Untuk cetak Bluetooth langsung (Web Bluetooth) dan instalasi PWA di Android, buka file ini lewat Chrome pada alamat HTTPS (misalnya diunggah gratis ke Netlify Drop atau GitHub Pages).</p>
+
+      <div id="nativeInstallWrap" style="display:none;margin-top:12px">
+        <button type="button" class="btn-primary" id="triggerPwaInstallBtn">Instal Langsung Sekarang</button>
+      </div>
+
+      <ol class="step-list">
+        <li><strong>Android (Chrome):</strong> Buka aplikasi ini di Chrome, ketuk ikon <strong>titik tiga (⋮)</strong> di kanan atas, lalu pilih <strong>Tambahkan ke layar utama</strong> / <strong>Instal aplikasi</strong>.</li>
+        <li><strong>Scan Struk Ala TRFBT:</strong> Ketuk <strong>Pilih Screenshot</strong> untuk membaca bukti transfer m-Banking/e-wallet otomatis, cek nominal &amp; admin, lalu cetak via Bluetooth atau unduh gambar PNG.</li>
+        <li><strong>Printer Bluetooth Thermal:</strong> Ketuk <strong>Printer BT</strong> di kanan atas untuk menghubungkan printer 58mm/80mm (Eppos, Panda, VSC, GOOJPRT, RPP02N), atau pakai <strong>Cetak Sistem / RawBT</strong>.</li>
+      </ol>
+
+      <button type="button" class="btn-secondary" id="downloadAppHtmlBtn" style="width:100%">Unduh File Aplikasi (buku_mini_atm.html)</button>
+    </div>
+  </div>
+
+  <div id="printOnlyArea"><img id="printOnlyLogo" alt="Logo"><pre id="printOnlyText" style="margin:0;font:inherit;white-space:pre-wrap"></pre></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'buku_mini_atm_state_v3';
+
+      const DEFAULT_STATE = {
+        accounts: [
+          { id: 'cash', name: 'Kas Tunai (Laci)', kind: 'cash', initialBalance: 5000000 },
+          { id: 'bank_bri', name: 'BRI / EDC Utama', kind: 'bank', initialBalance: 5000000 }
+        ],
+        rules: {
+          mode: 'tier',
+          tiers: [
+            { max: 500000, fee: 5000 },
+            { max: 1000000, fee: 10000 },
+            { max: 2000000, fee: 15000 },
+            { max: 3000000, fee: 20000 },
+            { max: 5000000, fee: 25000 }
+          ],
+          overflowStep: 1000000,
+          overflowFee: 5000,
+          stepUnit: 1000000,
+          stepFee: 5000
+        },
+        receipt: {
+          storeName: 'AGEN MINI ATM',
+          storePhone: '',
+          footer: 'Terima kasih telah bertransaksi',
+          paperWidth: 32,
+          showAdmin: true,
+          logoDataUrl: '',
+          logoSize: 40,
+          storeFontSize: 'normal',
+          showLogo: true
+        },
+        backupEmail: '',
+        transactions: []
+      };
+
+      const TYPE_LABELS = {
+        tarik: 'Tarik Tunai',
+        setor: 'Setor Tunai',
+        transfer: 'Transfer',
+        ppob: 'PPOB / Tagihan'
+      };
+
+      const BT_OPTIONAL_SERVICES = [
+        '000018f0-0000-1000-8000-00805f9b34fb',
+        'e7810a71-73ae-499d-8c15-faa9aef0c3f2',
+        '49535343-fe7d-4ae5-8fa9-9fafd205e455',
+        '0000ffe0-0000-1000-8000-00805f9b34fb',
+        '0000ff00-0000-1000-8000-00805f9b34fb',
+        '0000ae30-0000-1000-8000-00805f9b34fb'
+      ];
+
+      let state = loadState();
+      let selectedType = 'tarik';
+      let selectedReceiptKind = 'tf';
+      let pendingSharedFile = null;
+      let pendingSharedText = '';
+      let scannedDetails = {
+        receiptKind: 'tf',
+        destBank: '',
+        recipient: '',
+        destNumber: '',
+        refNo: '',
+        plnTarif: '',
+        plnKwh: '',
+        plnToken: '',
+        plnPeriod: '',
+        plnStand: '',
+        note: ''
+      };
+      let selectedAdminTarget = 'cash';
+      let isAdminManual = false;
+      let pendingConfirmAction = null;
+      let deferredInstallPrompt = null;
+      let activeReceiptTx = null;
+      let openReceiptAfterSave = false;
+
+      // Bluetooth state
+      let btDevice = null;
+      let btCharacteristic = null;
+      let tesseractLoadPromise = null;
+
+      function normalizeAccounts(parsed) {
+        if (parsed && Array.isArray(parsed.accounts) && parsed.accounts.length > 0) {
+          const hasCash = parsed.accounts.some((a) => a.id === 'cash');
+          const list = parsed.accounts.map((a) => ({
+            id: String(a.id),
+            name: String(a.name || 'Akun Bank'),
+            kind: a.id === 'cash' ? 'cash' : 'bank',
+            initialBalance: Number(a.initialBalance) || 0
+          }));
+          if (!hasCash) {
+            list.unshift({ id: 'cash', name: 'Kas Tunai (Laci)', kind: 'cash', initialBalance: 0 });
+          }
+          if (!list.some((a) => a.kind === 'bank')) {
+            list.push({ id: 'bank_bri', name: 'BRI / EDC Utama', kind: 'bank', initialBalance: 0 });
+          }
+          return list;
+        }
+        return [
+          { id: 'cash', name: 'Kas Tunai (Laci)', kind: 'cash', initialBalance: Number(parsed && parsed.modalCash) || 5000000 },
+          { id: 'bank_bri', name: 'BRI / EDC Utama', kind: 'bank', initialBalance: Number(parsed && parsed.modalBank) || 5000000 }
+        ];
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('buku_mini_atm_state_v2') || localStorage.getItem('buku_mini_atm_state_v1');
+          if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
+          const parsed = JSON.parse(raw);
+          const accounts = normalizeAccounts(parsed);
+          const firstBankId = accounts.find((a) => a.kind === 'bank').id;
+          const txs = Array.isArray(parsed.transactions)
+            ? parsed.transactions.map((t) => Object.assign({}, t, { bankAccountId: t.bankAccountId || firstBankId }))
+            : [];
+          return {
+            accounts,
+            rules: parsed.rules && Array.isArray(parsed.rules.tiers) ? parsed.rules : JSON.parse(JSON.stringify(DEFAULT_STATE.rules)),
+            receipt: parsed.receipt ? Object.assign({}, DEFAULT_STATE.receipt, parsed.receipt) : JSON.parse(JSON.stringify(DEFAULT_STATE.receipt)),
+            backupEmail: String(parsed.backupEmail || ''),
+            transactions: txs
+          };
+        } catch (e) {
+          return JSON.parse(JSON.stringify(DEFAULT_STATE));
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          // Abaikan jika penyimpanan dibatasi
+        }
+      }
+
+      function getBankAccounts() {
+        return state.accounts.filter((a) => a.kind === 'bank');
+      }
+
+      function getAccountName(id) {
+        const found = state.accounts.find((a) => a.id === id);
+        return found ? found.name : 'Rekening Bank';
+      }
+
+      function parseNum(val) {
+        const clean = String(val || '').replace(/[^\d]/g, '');
+        return clean ? parseInt(clean, 10) : 0;
+      }
+
+      function fmtNum(n) {
+        const num = Math.round(Number(n) || 0);
+        return num.toLocaleString('id-ID');
+      }
+
+      function fmtRp(n) {
+        const num = Math.round(Number(n) || 0);
+        const sign = num < 0 ? '-' : '';
+        return sign + 'Rp ' + Math.abs(num).toLocaleString('id-ID');
+      }
+
+      function todayISO() {
+        const d = new Date();
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      }
+
+      function currentMonthPrefix() {
+        return todayISO().slice(0, 7);
+      }
+
+      function calcAutoAdmin(nominal) {
+        if (!nominal || nominal <= 0) return 0;
+        const r = state.rules;
+        if (r.mode === 'step') {
+          const unit = Math.max(1, Number(r.stepUnit) || 1000000);
+          const fee = Math.max(0, Number(r.stepFee) || 0);
+          return Math.ceil(nominal / unit) * fee;
+        }
+        const sorted = [...r.tiers].sort((a, b) => a.max - b.max);
+        for (let i = 0; i < sorted.length; i++) {
+          if (nominal <= sorted[i].max) {
+            return Number(sorted[i].fee) || 0;
+          }
+        }
+        if (sorted.length === 0) return 0;
+        const last = sorted[sorted.length - 1];
+        const excess = nominal - last.max;
+        const step = Math.max(1, Number(r.overflowStep) || 1000000);
+        const extraFee = Math.max(0, Number(r.overflowFee) || 0);
+        return (Number(last.fee) || 0) + Math.ceil(excess / step) * extraFee;
+      }
+
+      function computeBalances() {
+        const deltas = {};
+        state.accounts.forEach((a) => {
+          deltas[a.id] = 0;
+        });
+
+        const firstBank = getBankAccounts()[0];
+        const fallbackBankId = firstBank ? firstBank.id : 'bank_bri';
+
+        let profitToday = 0;
+        let profitMonth = 0;
+        let profitAll = 0;
+        let countToday = 0;
+        const today = todayISO();
+        const month = currentMonthPrefix();
+
+        state.transactions.forEach((tx) => {
+          const nom = Number(tx.nominal) || 0;
+          const adm = Number(tx.admin) || 0;
+          const bankId = deltas.hasOwnProperty(tx.bankAccountId) ? tx.bankAccountId : fallbackBankId;
+
+          if (tx.type === 'tarik') {
+            deltas.cash -= nom;
+            if (deltas.hasOwnProperty(bankId)) deltas[bankId] += nom;
+          } else {
+            deltas.cash += nom;
+            if (deltas.hasOwnProperty(bankId)) deltas[bankId] -= nom;
+          }
+
+          if (tx.adminTarget === 'bank' && deltas.hasOwnProperty(bankId)) {
+            deltas[bankId] += adm;
+          } else {
+            deltas.cash += adm;
+          }
+
+          profitAll += adm;
+          if (tx.date === today) {
+            profitToday += adm;
+            countToday += 1;
+          }
+          if (tx.date && tx.date.startsWith(month)) {
+            profitMonth += adm;
+          }
+        });
+
+        const balances = {};
+        let totalBank = 0;
+        state.accounts.forEach((a) => {
+          const val = (Number(a.initialBalance) || 0) + (deltas[a.id] || 0);
+          balances[a.id] = val;
+          if (a.kind === 'bank') totalBank += val;
+        });
+
+        const cash = balances.cash || 0;
+        return {
+          balances,
+          deltas,
+          cash,
+          bank: totalBank,
+          totalAsset: cash + totalBank,
+          profitToday,
+          profitMonth,
+          profitAll,
+          countToday
+        };
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+      }
+
+      function attachCurrencyFormatter(inputEl, onChange) {
+        inputEl.addEventListener('input', () => {
+          const num = parseNum(inputEl.value);
+          inputEl.value = num > 0 ? fmtNum(num) : '';
+          if (onChange) onChange(num);
+        });
+      }
+
+      function syncAdminFromNominal() {
+        const nom = parseNum(document.getElementById('txNominal').value);
+        if (!isAdminManual) {
+          const autoFee = calcAutoAdmin(nom);
+          document.getElementById('txAdmin').value = autoFee > 0 ? fmtNum(autoFee) : '';
+          updateAdminBadge(false);
+        }
+      }
+
+      function updateAdminBadge(manual) {
+        isAdminManual = manual;
+        const badge = document.getElementById('adminModeBadge');
+        const hint = document.getElementById('adminFormulaHint');
+        if (manual) {
+          badge.textContent = 'Diedit Manual';
+          badge.className = 'badge badge-manual';
+          hint.textContent = 'Admin sedang diedit manual. Klik tombol "Otomatis" untuk mengikuti nominal lagi.';
+        } else {
+          badge.textContent = 'Otomatis';
+          badge.className = 'badge badge-auto';
+          hint.textContent = 'Mengikuti aturan tarif otomatis. Ketik angka langsung jika ingin mengubah manual.';
+        }
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      // --- OCR SCREENSHOT PARSER ALA TRFBT ---
+      function loadTesseractScript() {
+        if (window.Tesseract) return Promise.resolve(window.Tesseract);
+        if (tesseractLoadPromise) return tesseractLoadPromise;
+        tesseractLoadPromise = new Promise((resolve, reject) => {
+          const s = document.createElement('script');
+          s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+          s.onload = () => resolve(window.Tesseract);
+          s.onerror = () => {
+            tesseractLoadPromise = null;
+            reject(new Error('Gagal memuat mesin OCR'));
+          };
+          document.head.appendChild(s);
+        });
+        return tesseractLoadPromise;
+      }
+
+      function resetScannedDetails() {
+        scannedDetails = {
+          receiptKind: selectedType === 'ppob' ? 'ppob' : 'tf',
+          destBank: '',
+          recipient: '',
+          destNumber: '',
+          refNo: '',
+          plnTarif: '',
+          plnKwh: '',
+          plnToken: '',
+          plnPeriod: '',
+          plnStand: '',
+          note: ''
+        };
+        selectedReceiptKind = scannedDetails.receiptKind;
+        renderScannedSummaryBar();
+      }
+
+      function renderScannedSummaryBar() {
+        const bar = document.getElementById('scannedSummaryBar');
+        const badge = document.getElementById('scannedKindBadge');
+        const sum = document.getElementById('scannedDetailSummary');
+        const d = scannedDetails;
+        const hasAny = Boolean(d.destBank || d.recipient || d.destNumber || d.refNo || d.plnToken || d.plnPeriod || d.plnTarif || d.note || document.getElementById('scanPreviewWrap').classList.contains('show'));
+        if (!hasAny) {
+          bar.classList.remove('show');
+          return;
+        }
+        const kindLabels = {
+          tf: 'Format Struk: Transfer Bank (TF)',
+          ppob: 'Format Struk: PPOB / E-Wallet',
+          pln_token: 'Format Struk: Token Listrik PLN',
+          pln_tagihan: 'Format Struk: Listrik Bulanan PLN'
+        };
+        badge.textContent = kindLabels[d.receiptKind] || kindLabels.tf;
+        const parts = [];
+        if (d.destBank) parts.push((d.receiptKind === 'ppob' ? 'Layanan: ' : 'Bank: ') + d.destBank);
+        if (d.recipient) parts.push('Nama: ' + d.recipient);
+        if (d.destNumber) parts.push((d.receiptKind.startsWith('pln') ? 'ID Pel: ' : 'Tujuan: ') + d.destNumber);
+        if (d.plnTarif) parts.push('Tarif: ' + d.plnTarif);
+        if (d.plnKwh) parts.push('kWh: ' + d.plnKwh);
+        if (d.plnToken) parts.push('Token: ' + d.plnToken);
+        if (d.plnPeriod) parts.push('BL/TH: ' + d.plnPeriod);
+        if (d.plnStand) parts.push('Stand: ' + d.plnStand);
+        if (d.refNo) parts.push('Ref: ' + d.refNo);
+        sum.textContent = parts.length > 0 ? parts.join(' · ') : 'Detail otomatis siap. Tekan Edit Detail jika ingin koreksi.';
+        bar.classList.add('show');
+      }
+
+      function formatToken20(raw) {
+        const digits = String(raw || '').replace(/[^\d]/g, '');
+        if (digits.length === 20) {
+          return digits.replace(/(\d{4})(?=\d)/g, '$1-');
+        }
+        return String(raw || '').trim();
+      }
+
+      function parseScreenshotTextByKind(rawText, kind) {
+        const lines = String(rawText || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+        const full = lines.join('\n');
+
+        let nominal = 0;
+        const rpMatches = [...full.matchAll(/(?:Rp|IDR)\.?\s*([0-9][0-9.,]{2,})/gi)];
+        const candidates = rpMatches.map((m) => {
+          let s = m[1].replace(/,00$/, '').replace(/\.00$/, '');
+          return parseInt(s.replace(/[^\d]/g, ''), 10) || 0;
+        }).filter((n) => n >= 1000 && n <= 500000000);
+        if (candidates.length > 0) nominal = Math.max(...candidates);
+
+        const ppobList = ['DANA', 'OVO', 'GOPAY', 'SHOPEEPAY', 'LINKAJA', 'PDAM', 'BPJS', 'TELKOMSEL', 'INDOSAT', 'XL', 'AXIS', 'TRI', 'SMARTFREN', 'INDIHOME', 'FIF', 'ADIRA', 'BAF', 'WOM', 'MULTIFINANCE'];
+        const bankList = ['BCA', 'BRI', 'BNI', 'MANDIRI', 'BSI', 'SEABANK', 'CIMB', 'PERMATA', 'BTN', 'DANAMON', 'JAGO', 'BTPN', 'OCBC', 'MAYBANK', 'NEO', 'BPD', 'JATIM', 'JATENG', 'BJB'];
+        let destBank = '';
+        const searchList = kind === 'ppob' ? ppobList.concat(bankList) : bankList.concat(ppobList);
+        for (const b of searchList) {
+          const re = new RegExp(`\\b${b}\\b`, 'i');
+          if (re.test(full)) { destBank = b; break; }
+        }
+
+        let refNo = '';
+        // Prioritas 1: Nomor Referensi / No. Ref / RRN (bisa di baris sama atau baris berikutnya seperti Bank Jago/BRImo/SeaBank)
+        const refPatterns = [
+          /(?:Nomor\s*Referensi|No\.?\s*Ref(?:erensi)?|Ref(?:erence)?\s*(?:No|Number)?|RRN)\s*[:#-]?\s*\n?\s*([A-Z0-9\/-]{6,32})/i,
+          /(?:ID\s*Transaksi|Transaction\s*ID|No\.?\s*Transaksi|SN|Serial\s*Number)\s*[:#-]?\s*\n?\s*([A-Z0-9\/-]{6,32})/i
+        ];
+        for (const pat of refPatterns) {
+          const m = full.match(pat);
+          if (m && m[1] && !/^(berhasil|sukses|gratis|bi-fast)$/i.test(m[1])) {
+            refNo = m[1].trim();
+            break;
+          }
+        }
+        // Cek juga jika format "BRI • 648101034476530" (Bank + bullet + rekening)
+        const bankBullet = full.match(/\b(BRI|BCA|BNI|MANDIRI|BSI|SEABANK|DANA|OVO|GOPAY|SHOPEEPAY|JAGO|CIMB|PERMATA|BTN)\s*[•·\-|]\s*([0-9*]{6,20})/i);
+
+        let recipient = '';
+        for (let i = 0; i < lines.length; i++) {
+          const m = lines[i].match(/(?:Penerima|Nama\s*(?:Tujuan|Pelanggan)?|Kepada|Ke\s*Rekening)\s*[:-]?\s*(.+)/i);
+          if (m) {
+            const val = m[1].trim();
+            if (val.length >= 3 && !/^\d+$/.test(val)) {
+              recipient = val.slice(0, 32);
+              break;
+            } else if (lines[i + 1] && lines[i + 1].length >= 3) {
+              recipient = lines[i + 1].slice(0, 32);
+              break;
+            }
+          }
+        }
+
+        let destNumber = '';
+        if (kind === 'pln_token' || kind === 'pln_tagihan') {
+          const idPelMatch = full.match(/(?:ID\s*Pel(?:anggan)?|No\.?\s*Meter|IDPEL|Nomor\s*Meter)\s*[:-]?\s*(\d{10,14})/i) || full.match(/\b(\d{11,12})\b/);
+          if (idPelMatch) destNumber = idPelMatch[1];
+        } else if (kind === 'ppob') {
+          const hpMatch = full.match(/(?:No\.?\s*(?:HP|Tujuan|Pelanggan)|ID\s*Pel(?:anggan)?|Nomor)\s*[:-]?\s*([0-9*•-]{8,20})/i) || full.match(/\b(08\d{8,12}|\d{10,16})\b/);
+          if (hpMatch) destNumber = hpMatch[1];
+        } else {
+          const accMatch = full.match(/(?:Rek(?:ening)?|Tujuan|Nomor)\s*[:-]?\s*([0-9*•-]{8,20})/i) || full.match(/\b(\d{10,16}|08\d{8,12})\b/);
+          if (accMatch) destNumber = accMatch[1];
+        }
+
+        if (bankBullet) {
+          if (!destBank) destBank = bankBullet[1].toUpperCase();
+          if (!destNumber) destNumber = bankBullet[2];
+        }
+
+        let plnTarif = '';
+        const tarifMatch = full.match(/([RBISP]\d[A-Z]?\s*\/\s*\d{3,5}\s*VA?)/i);
+        if (tarifMatch) plnTarif = tarifMatch[1].replace(/\s+/g, '');
+
+        let plnKwh = '';
+        const kwhMatch = full.match(/(\d+[.,]\d+)\s*kWh/i) || full.match(/(?:Jml|Jumlah)?\s*kWh\s*[:-]?\s*([\d.,]+)/i);
+        if (kwhMatch) plnKwh = kwhMatch[1] + ' kWh';
+
+        let plnToken = '';
+        const tokMatch = full.match(/(\d{4}[\s-]?\d{4}[\s-]?\d{4}[\s-]?\d{4}[\s-]?\d{4})/);
+        if (tokMatch) plnToken = formatToken20(tokMatch[1]);
+
+        let plnPeriod = '';
+        const perMatch = full.match(/(?:BL\s*\/\s*TH|Periode|Bulan\s*Tagihan)\s*[:-]?\s*([A-Z0-9\s\/,-]{4,18})/i);
+        if (perMatch) plnPeriod = perMatch[1].trim().slice(0, 18);
+
+        let plnStand = '';
+        const standMatch = full.match(/(?:Stand\s*Meter|ST\s*Meter)\s*[:-]?\s*(\d{5,9}\s*[-\/]\s*\d{5,9})/i) || full.match(/(\d{6,8}\s*-\s*\d{6,8})/);
+        if (standMatch) plnStand = standMatch[1].trim();
+
+        return { nominal, destBank, refNo, recipient, destNumber, plnTarif, plnKwh, plnToken, plnPeriod, plnStand };
+      }
+
+      function openShareModePicker(file, sourceLabel, extraText) {
+        pendingSharedFile = file;
+        pendingSharedText = String(extraText || '');
+        const thumb = document.getElementById('shareModeThumb');
+        const label = document.getElementById('shareModeSourceText');
+        label.textContent = sourceLabel || 'Bukti transaksi diterima';
+
+        if (file) {
+          const reader = new FileReader();
+          reader.onload = () => {
+            thumb.src = String(reader.result);
+            thumb.style.display = 'block';
+          };
+          reader.readAsDataURL(file);
+        } else {
+          thumb.style.display = 'none';
+        }
+        document.getElementById('shareModeModal').classList.add('open');
+      }
+
+      async function processScreenshotWithKind(file, kind, extraText) {
+        switchTab('input');
+        selectedReceiptKind = kind;
+        scannedDetails.receiptKind = kind;
+        if (kind === 'tf') {
+          setTxType('transfer');
+        } else {
+          setTxType('ppob');
+        }
+
+        const wrap = document.getElementById('scanPreviewWrap');
+        const img = document.getElementById('scanThumbImg');
+        const title = document.getElementById('scanStatusTitle');
+        const desc = document.getElementById('scanStatusDesc');
+
+        const kindLabels = {
+          tf: 'Transfer Bank (TF)',
+          ppob: 'PPOB / E-Wallet',
+          pln_token: 'Token Listrik PLN',
+          pln_tagihan: 'Listrik Bulanan PLN'
+        };
+
+        if (file) {
+          const reader = new FileReader();
+          reader.onload = () => { img.src = String(reader.result); };
+          reader.readAsDataURL(file);
+          wrap.classList.add('show');
+        }
+        title.textContent = `Membaca bukti ${kindLabels[kind] || ''}...`;
+        desc.textContent = 'Otomatis menarik nominal & detail khusus struk...';
+        renderScannedSummaryBar();
+
+        let ocrText = String(extraText || '');
+        try {
+          if (file) {
+            const Tesseract = await loadTesseractScript();
+            const result = await Tesseract.recognize(file, 'eng+ind', {
+              logger: (m) => {
+                if (m.status === 'recognizing text' && typeof m.progress === 'number') {
+                  title.textContent = `Membaca ${kindLabels[kind]} (${Math.round(m.progress * 100)}%)...`;
+                }
+              }
+            });
+            ocrText = (ocrText ? ocrText + '\n' : '') + (result && result.data ? result.data.text : '');
+          }
+
+          const parsed = parseScreenshotTextByKind(ocrText, kind);
+          if (parsed.nominal > 0) {
+            document.getElementById('txNominal').value = fmtNum(parsed.nominal);
+            isAdminManual = false;
+            syncAdminFromNominal();
+          }
+          scannedDetails = {
+            receiptKind: kind,
+            destBank: parsed.destBank || '',
+            recipient: parsed.recipient || '',
+            destNumber: parsed.destNumber || '',
+            refNo: parsed.refNo || '',
+            plnTarif: parsed.plnTarif || '',
+            plnKwh: parsed.plnKwh || '',
+            plnToken: parsed.plnToken || '',
+            plnPeriod: parsed.plnPeriod || '',
+            plnStand: parsed.plnStand || '',
+            note: ''
+          };
+          renderScannedSummaryBar();
+
+          title.textContent = `Bukti ${kindLabels[kind]} siap dicetak!`;
+          desc.textContent = parsed.nominal > 0
+            ? `Nominal ${fmtRp(parsed.nominal)} terisi otomatis. Langsung tekan Simpan & Cetak Struk.`
+            : 'Nominal belum terbaca otomatis. Ketik nominal lalu tekan Simpan & Cetak Struk.';
+          showToast(`Struk ${kindLabels[kind]} otomatis terisi`);
+        } catch (err) {
+          title.textContent = `Mode ${kindLabels[kind]} aktif (OCR offline)`;
+          desc.textContent = 'Ketik nominal (dan tekan Edit Detail jika perlu), lalu Simpan & Cetak Struk.';
+          renderScannedSummaryBar();
+        }
+      }
+
+      async function checkIncomingSharedFile() {
+        try {
+          if (!('caches' in window)) return;
+          const cache = await caches.open('buku-mini-atm-shared-v1');
+          const imgResp = await cache.match('./shared-receipt-image');
+          const metaResp = await cache.match('./shared-receipt-meta');
+          if (!imgResp && !metaResp) return;
+
+          let file = null;
+          if (imgResp) {
+            const blob = await imgResp.blob();
+            if (blob && blob.size > 0) {
+              file = new File([blob], 'bukti-share.png', { type: blob.type || 'image/png' });
+            }
+            await cache.delete('./shared-receipt-image');
+          }
+          let sharedText = '';
+          if (metaResp) {
+            try {
+              const meta = await metaResp.json();
+              sharedText = [meta.title, meta.text, meta.url].filter(Boolean).join('\n');
+            } catch (e) {}
+            await cache.delete('./shared-receipt-meta');
+          }
+          if (window.location.search.includes('shared=')) {
+            window.history.replaceState({}, document.title, window.location.pathname);
+          }
+          if (file || sharedText) {
+            openShareModePicker(file, 'Bukti transaksi diterima dari tombol Bagikan', sharedText);
+          }
+        } catch (e) {}
+      }
+
+      // --- RECEIPT FORMATTING ALA TRFBT (3 FORMAT BERBEDA) & ESC/POS LOGO + FONT SIZE ---
+      function padLine(left, right, width) {
+        const l = String(left || '');
+        const r = String(right || '');
+        const space = width - l.length - r.length;
+        if (space <= 1) return l + ' ' + r;
+        return l + ' '.repeat(space) + r;
+      }
+
+      function centerLine(text, width) {
+        const t = String(text || '').trim();
+        if (t.length >= width) return t.slice(0, width);
+        const leftPad = Math.floor((width - t.length) / 2);
+        return ' '.repeat(leftPad) + t;
+      }
+
+      function getTxReceiptKind(tx) {
+        if (tx.receiptKind) return tx.receiptKind;
+        if (tx.type === 'ppob') return 'ppob';
+        return 'tf';
+      }
+
+      function buildReceiptLines(tx) {
+        const cfg = state.receipt;
+        const w = Number(cfg.paperWidth) === 48 ? 48 : 32;
+        const sep = '-'.repeat(w);
+        const dbl = '='.repeat(w);
+        const total = (Number(tx.nominal) || 0) + (Number(tx.admin) || 0);
+        const refDisplay = tx.refNo || String(tx.id || '').slice(-8).toUpperCase();
+        const kind = getTxReceiptKind(tx);
+        const lines = [];
+
+        lines.push(centerLine(cfg.storeName || 'AGEN MINI ATM', w));
+        if (cfg.storePhone) lines.push(centerLine(cfg.storePhone, w));
+        lines.push(dbl);
+
+        if (kind === 'pln_token') {
+          lines.push(centerLine('STRUK TOKEN LISTRIK PLN', w));
+          lines.push(sep);
+          lines.push(padLine('Tanggal', `${tx.date} ${tx.time || ''}`, w));
+          if (refDisplay.length > w - 9) { lines.push('No. Ref :'); lines.push(refDisplay); } else { lines.push(padLine('No. Ref', refDisplay, w)); }
+          if (tx.destNumber) lines.push(padLine('No.Meter/ID', tx.destNumber.slice(0, w - 12), w));
+          if (tx.recipient) lines.push(padLine('Nama', tx.recipient.slice(0, w - 6), w));
+          if (tx.plnTarif) lines.push(padLine('Tarif/Daya', tx.plnTarif.slice(0, w - 12), w));
+          if (tx.plnKwh) lines.push(padLine('Jml kWh', tx.plnKwh.slice(0, w - 9), w));
+          lines.push(sep);
+          lines.push(padLine('Nominal Token', fmtRp(tx.nominal), w));
+          if (cfg.showAdmin) lines.push(padLine('Biaya Admin', fmtRp(tx.admin), w));
+          lines.push(dbl);
+          lines.push(padLine('TOTAL BAYAR', fmtRp(cfg.showAdmin ? total : tx.nominal), w));
+          lines.push(dbl);
+          if (tx.plnToken) {
+            lines.push(centerLine('STROOM / TOKEN', w));
+            lines.push(centerLine(formatToken20(tx.plnToken), w));
+            lines.push(dbl);
+          }
+          if (tx.note) lines.push(padLine('Ket.', tx.note.slice(0, w - 6), w));
+          lines.push(centerLine('TRANSAKSI BERHASIL', w));
+        } else if (kind === 'pln_tagihan') {
+          lines.push(centerLine('STRUK TAGIHAN LISTRIK PLN', w));
+          lines.push(sep);
+          lines.push(padLine('Tanggal', `${tx.date} ${tx.time || ''}`, w));
+          if (refDisplay.length > w - 9) { lines.push('No. Ref :'); lines.push(refDisplay); } else { lines.push(padLine('No. Ref', refDisplay, w)); }
+          if (tx.destNumber) lines.push(padLine('ID Pel', tx.destNumber.slice(0, w - 8), w));
+          if (tx.recipient) lines.push(padLine('Nama', tx.recipient.slice(0, w - 6), w));
+          if (tx.plnTarif) lines.push(padLine('Tarif/Daya', tx.plnTarif.slice(0, w - 12), w));
+          if (tx.plnPeriod) lines.push(padLine('BL/TH', tx.plnPeriod.slice(0, w - 7), w));
+          if (tx.plnStand) lines.push(padLine('Stand Meter', tx.plnStand.slice(0, w - 13), w));
+          lines.push(sep);
+          lines.push(padLine('Tagihan PLN', fmtRp(tx.nominal), w));
+          if (cfg.showAdmin) lines.push(padLine('Biaya Admin', fmtRp(tx.admin), w));
+          lines.push(dbl);
+          lines.push(padLine('TOTAL BAYAR', fmtRp(cfg.showAdmin ? total : tx.nominal), w));
+          lines.push(dbl);
+          if (tx.note) lines.push(padLine('Ket.', tx.note.slice(0, w - 6), w));
+          lines.push(centerLine('LUNAS / BERHASIL', w));
+        } else if (kind === 'ppob') {
+          lines.push(centerLine('STRUK PPOB / E-WALLET', w));
+          lines.push(sep);
+          lines.push(padLine('Tanggal', `${tx.date} ${tx.time || ''}`, w));
+          lines.push(padLine('SN / Ref', refDisplay.slice(0, w - 10), w));
+          if (tx.destBank) lines.push(padLine('Layanan', tx.destBank.slice(0, w - 9), w));
+          if (tx.destNumber) lines.push(padLine('No. Tujuan', tx.destNumber.slice(0, w - 12), w));
+          if (tx.recipient) lines.push(padLine('Pelanggan', tx.recipient.slice(0, w - 11), w));
+          if (tx.note) lines.push(padLine('Ket.', tx.note.slice(0, w - 6), w));
+          lines.push(sep);
+          lines.push(padLine('Nominal', fmtRp(tx.nominal), w));
+          if (cfg.showAdmin) lines.push(padLine('Biaya Admin', fmtRp(tx.admin), w));
+          lines.push(dbl);
+          lines.push(padLine('TOTAL BAYAR', fmtRp(cfg.showAdmin ? total : tx.nominal), w));
+          lines.push(dbl);
+          lines.push(centerLine('TRANSAKSI BERHASIL', w));
+        } else {
+          const headerTitle = tx.type === 'tarik' ? 'STRUK TARIK TUNAI' : tx.type === 'setor' ? 'STRUK SETOR TUNAI' : 'STRUK BUKTI TRANSFER';
+          lines.push(centerLine(headerTitle, w));
+          lines.push(sep);
+          lines.push(padLine('Tanggal', `${tx.date} ${tx.time || ''}`, w));
+          if (refDisplay.length > w - 9) { lines.push('No. Ref :'); lines.push(refDisplay); } else { lines.push(padLine('No. Ref', refDisplay, w)); }
+          lines.push(padLine('Jenis', TYPE_LABELS[tx.type] || tx.type, w));
+          if (tx.bankAccountId) {
+            lines.push(padLine('Sumber', getAccountName(tx.bankAccountId).slice(0, w - 8), w));
+          }
+          if (tx.destBank || tx.recipient || tx.destNumber) {
+            lines.push(sep);
+            if (tx.destBank) lines.push(padLine('Bank Tujuan', tx.destBank.slice(0, w - 13), w));
+            if (tx.recipient) lines.push(padLine('Penerima', tx.recipient.slice(0, w - 10), w));
+            if (tx.destNumber) lines.push(padLine('No. Rek', tx.destNumber.slice(0, w - 9), w));
+          }
+          if (tx.note) lines.push(padLine('Ket.', tx.note.slice(0, w - 6), w));
+          lines.push(sep);
+          lines.push(padLine('Nominal', fmtRp(tx.nominal), w));
+          if (cfg.showAdmin) lines.push(padLine('Biaya Admin', fmtRp(tx.admin), w));
+          lines.push(dbl);
+          lines.push(padLine('TOTAL BAYAR', fmtRp(cfg.showAdmin ? total : tx.nominal), w));
+          lines.push(dbl);
+          lines.push(centerLine('TRANSAKSI BERHASIL', w));
+        }
+
+        if (cfg.footer) lines.push(centerLine(cfg.footer, w));
+        return lines.join('\n');
+      }
+
+      function imageToEscPosRaster(dataUrl, targetWidthDots) {
+        return new Promise((resolve) => {
+          if (!dataUrl) { resolve(null); return; }
+          const img = new Image();
+          img.onload = () => {
+            try {
+              let w = Math.max(48, Math.min(384, Math.round(targetWidthDots || 160)));
+              let h = Math.max(16, Math.round((img.height * w) / img.width));
+              if (h > 220) {
+                w = Math.max(32, Math.round((w * 220) / h));
+                h = 220;
+              }
+              const widthBytes = Math.ceil(w / 8);
+              const paddedW = widthBytes * 8;
+              const canvas = document.createElement('canvas');
+              canvas.width = paddedW;
+              canvas.height = h;
+              const ctx = canvas.getContext('2d');
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(0, 0, paddedW, h);
+              const offsetX = Math.floor((paddedW - w) / 2);
+              ctx.drawImage(img, offsetX, 0, w, h);
+
+              const imgData = ctx.getImageData(0, 0, paddedW, h).data;
+              const header = new Uint8Array([
+                0x1d, 0x76, 0x30, 0x00,
+                widthBytes & 0xff, (widthBytes >> 8) & 0xff,
+                h & 0xff, (h >> 8) & 0xff
+              ]);
+              const body = new Uint8Array(widthBytes * h);
+              for (let y = 0; y < h; y++) {
+                for (let xByte = 0; xByte < widthBytes; xByte++) {
+                  let byte = 0;
+                  for (let bit = 0; bit < 8; bit++) {
+                    const x = xByte * 8 + bit;
+                    const idx = (y * paddedW + x) * 4;
+                    const lum = 0.299 * imgData[idx] + 0.587 * imgData[idx + 1] + 0.114 * imgData[idx + 2];
+                    if (lum < 165) {
+                      byte |= (0x80 >> bit);
+                    }
+                  }
+                  body[y * widthBytes + xByte] = byte;
+                }
+              }
+              const out = new Uint8Array(header.length + body.length);
+              out.set(header, 0);
+              out.set(body, header.length);
+              resolve(out);
+            } catch (e) {
+              resolve(null);
+            }
+          };
+          img.onerror = () => resolve(null);
+          img.src = dataUrl;
+        });
+      }
+
+      async function buildEscPosBytes(tx) {
+        const cfg = state.receipt;
+        const w = Number(cfg.paperWidth) === 48 ? 48 : 32;
+        const maxPaperDots = w === 48 ? 512 : 360;
+        const logoPct = Math.max(20, Math.min(100, Number(cfg.logoSize) || 40));
+        const sep = '-'.repeat(w) + '\n';
+        const dbl = '='.repeat(w) + '\n';
+        const total = (Number(tx.nominal) || 0) + (Number(tx.admin) || 0);
+        const refDisplay = tx.refNo || String(tx.id || '').slice(-8).toUpperCase();
+        const kind = getTxReceiptKind(tx);
+        const enc = new TextEncoder();
+        const chunks = [];
+
+        const pushBytes = (...arr) => chunks.push(new Uint8Array(arr));
+        const pushText = (str) => chunks.push(enc.encode(str));
+
+        pushBytes(0x1b, 0x40);
+        pushBytes(0x1b, 0x61, 0x01);
+
+        if (cfg.showLogo !== false && cfg.logoDataUrl) {
+          const targetDots = Math.round((maxPaperDots * logoPct) / 100);
+          const raster = await imageToEscPosRaster(cfg.logoDataUrl, targetDots);
+          if (raster) {
+            chunks.push(raster);
+            pushText('\n');
+          }
+        }
+
+        const fontByte = cfg.storeFontSize === 'xlarge' ? 0x11 : (cfg.storeFontSize === 'large' ? 0x01 : 0x00);
+        pushBytes(0x1d, 0x21, fontByte);
+        pushBytes(0x1b, 0x45, 0x01);
+        pushText((cfg.storeName || 'AGEN MINI ATM') + '\n');
+        pushBytes(0x1d, 0x21, 0x00);
+        pushBytes(0x1b, 0x45, 0x00);
+        if (cfg.storePhone) pushText(cfg.storePhone + '\n');
+        pushText(dbl);
+
+        const titleMap = {
+          pln_token: 'STRUK TOKEN LISTRIK PLN',
+          pln_tagihan: 'STRUK TAGIHAN LISTRIK PLN',
+          ppob: 'STRUK PPOB / E-WALLET',
+          tf: tx.type === 'tarik' ? 'STRUK TARIK TUNAI' : tx.type === 'setor' ? 'STRUK SETOR TUNAI' : 'STRUK BUKTI TRANSFER'
+        };
+        pushBytes(0x1b, 0x45, 0x01);
+        pushText((titleMap[kind] || 'BUKTI TRANSAKSI') + '\n');
+        pushBytes(0x1b, 0x45, 0x00);
+        pushBytes(0x1b, 0x61, 0x00);
+        pushText(sep);
+
+        pushText(padLine('Tanggal', `${tx.date} ${tx.time || ''}`, w) + '\n');
+        const refLbl = kind === 'ppob' ? 'SN / Ref' : 'No. Ref'; if (refDisplay.length > w - 10) { pushText(refLbl + ':\n' + refDisplay + '\n'); } else { pushText(padLine(refLbl, refDisplay, w) + '\n'); }
+
+        if (kind === 'pln_token') {
+          if (tx.destNumber) pushText(padLine('No.Meter/ID', tx.destNumber.slice(0, w - 12), w) + '\n');
+          if (tx.recipient) pushText(padLine('Nama', tx.recipient.slice(0, w - 6), w) + '\n');
+          if (tx.plnTarif) pushText(padLine('Tarif/Daya', tx.plnTarif.slice(0, w - 12), w) + '\n');
+          if (tx.plnKwh) pushText(padLine('Jml kWh', tx.plnKwh.slice(0, w - 9), w) + '\n');
+        } else if (kind === 'pln_tagihan') {
+          if (tx.destNumber) pushText(padLine('ID Pel', tx.destNumber.slice(0, w - 8), w) + '\n');
+          if (tx.recipient) pushText(padLine('Nama', tx.recipient.slice(0, w - 6), w) + '\n');
+          if (tx.plnTarif) pushText(padLine('Tarif/Daya', tx.plnTarif.slice(0, w - 12), w) + '\n');
+          if (tx.plnPeriod) pushText(padLine('BL/TH', tx.plnPeriod.slice(0, w - 7), w) + '\n');
+          if (tx.plnStand) pushText(padLine('Stand Meter', tx.plnStand.slice(0, w - 13), w) + '\n');
+        } else if (kind === 'ppob') {
+          if (tx.destBank) pushText(padLine('Layanan', tx.destBank.slice(0, w - 9), w) + '\n');
+          if (tx.destNumber) pushText(padLine('No. Tujuan', tx.destNumber.slice(0, w - 12), w) + '\n');
+          if (tx.recipient) pushText(padLine('Pelanggan', tx.recipient.slice(0, w - 11), w) + '\n');
+        } else {
+          pushText(padLine('Jenis', TYPE_LABELS[tx.type] || tx.type, w) + '\n');
+          if (tx.bankAccountId) pushText(padLine('Sumber', getAccountName(tx.bankAccountId).slice(0, w - 8), w) + '\n');
+          if (tx.destBank || tx.recipient || tx.destNumber) {
+            pushText(sep);
+            if (tx.destBank) pushText(padLine('Bank Tujuan', tx.destBank.slice(0, w - 13), w) + '\n');
+            if (tx.recipient) pushText(padLine('Penerima', tx.recipient.slice(0, w - 10), w) + '\n');
+            if (tx.destNumber) pushText(padLine('No. Rek', tx.destNumber.slice(0, w - 9), w) + '\n');
+          }
+        }
+
+        if (tx.note) pushText(padLine('Ket.', tx.note.slice(0, w - 6), w) + '\n');
+        pushText(sep);
+        const nomLabel = kind === 'pln_token' ? 'Nominal Token' : kind === 'pln_tagihan' ? 'Tagihan PLN' : 'Nominal';
+        pushText(padLine(nomLabel, fmtRp(tx.nominal), w) + '\n');
+        if (cfg.showAdmin) pushText(padLine('Biaya Admin', fmtRp(tx.admin), w) + '\n');
+        pushText(dbl);
+        pushBytes(0x1b, 0x45, 0x01);
+        pushText(padLine('TOTAL BAYAR', fmtRp(cfg.showAdmin ? total : tx.nominal), w) + '\n');
+        pushBytes(0x1b, 0x45, 0x00);
+        pushText(dbl);
+
+        if (kind === 'pln_token' && tx.plnToken) {
+          pushBytes(0x1b, 0x61, 0x01);
+          pushText('STROOM / TOKEN\n');
+          pushBytes(0x1d, 0x21, 0x01);
+          pushBytes(0x1b, 0x45, 0x01);
+          pushText(formatToken20(tx.plnToken) + '\n');
+          pushBytes(0x1d, 0x21, 0x00);
+          pushBytes(0x1b, 0x45, 0x00);
+          pushText(dbl);
+        }
+
+        pushBytes(0x1b, 0x61, 0x01);
+        pushText((kind === 'pln_tagihan' ? 'LUNAS / BERHASIL' : 'TRANSAKSI BERHASIL') + '\n');
+        if (cfg.footer) pushText(cfg.footer + '\n');
+        pushText('\n\n\n\n');
+
+        const totalLen = chunks.reduce((s, c) => s + c.length, 0);
+        const merged = new Uint8Array(totalLen);
+        let offset = 0;
+        chunks.forEach((c) => {
+          merged.set(c, offset);
+          offset += c.length;
+        });
+        return merged;
+      }
+
+      async function downloadReceiptAsPng(tx) {
+        const cfg = state.receipt;
+        const text = buildReceiptLines(tx);
+        const lines = text.split('\n');
+        const canvas = document.createElement('canvas');
+        const fontSize = 18;
+        const lineHeight = 26;
+        const padX = 28;
+        const padY = 28;
+        const maxCols = Math.max(...lines.map((l) => l.length), 32);
+        const logoPct = Math.max(20, Math.min(100, Number(cfg.logoSize) || 40));
+
+        canvas.width = Math.max(420, Math.round(maxCols * 11.2 + padX * 2));
+
+        let logoImg = null;
+        let logoDrawW = 0;
+        let logoDrawH = 0;
+        if (cfg.showLogo !== false && cfg.logoDataUrl) {
+          logoImg = await new Promise((resolve) => {
+            const im = new Image();
+            im.onload = () => resolve(im);
+            im.onerror = () => resolve(null);
+            im.src = cfg.logoDataUrl;
+          });
+          if (logoImg) {
+            logoDrawW = Math.round(((canvas.width - padX * 2) * logoPct) / 100);
+            logoDrawH = Math.round((logoImg.height * logoDrawW) / logoImg.width);
+            if (logoDrawH > 150) {
+              logoDrawW = Math.round((logoDrawW * 150) / logoDrawH);
+              logoDrawH = 150;
+            }
+          }
+        }
+
+        const logoOffsetY = logoImg ? (logoDrawH + 16) : 0;
+        canvas.height = lines.length * lineHeight + padY * 2 + logoOffsetY;
+
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#fffdf7';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(8, 8, canvas.width - 16, canvas.height - 16);
+
+        if (logoImg) {
+          const lx = Math.round((canvas.width - logoDrawW) / 2);
+          ctx.drawImage(logoImg, lx, padY, logoDrawW, logoDrawH);
+        }
+
+        ctx.fillStyle = '#0f172a';
+        ctx.font = `600 ${fontSize}px "Courier New", monospace`;
+        lines.forEach((line, i) => {
+          ctx.fillText(line, padX, padY + logoOffsetY + (i + 1) * lineHeight - 6);
+        });
+
+        const url = canvas.toDataURL('image/png');
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `struk_${tx.date}_${String(tx.id || '').slice(-4)}.png`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        showToast('Gambar struk PNG diunduh (siap kirim WA)');
+      }
+
+      function updateBtUI() {
+        const connected = Boolean(btDevice && btDevice.gatt && btDevice.gatt.connected && btCharacteristic);
+        const dot = document.getElementById('headerBtDot');
+        const label = document.getElementById('headerBtLabel');
+        const statusBadge = document.getElementById('settingsBtStatus');
+        const nameText = document.getElementById('btDeviceNameText');
+        const discBtn = document.getElementById('disconnectBtBtn');
+        const notice = document.getElementById('receiptBtNotice');
+
+        dot.classList.toggle('connected', connected);
+        if (connected) {
+          const devName = btDevice.name || 'Printer Bluetooth';
+          label.textContent = devName.slice(0, 12);
+          statusBadge.textContent = 'Terhubung';
+          statusBadge.className = 'badge badge-success';
+          nameText.textContent = devName;
+          discBtn.style.display = 'inline-block';
+          notice.textContent = `Terhubung ke ${devName}. Siap cetak langsung.`;
+        } else {
+          label.textContent = 'Printer BT';
+          statusBadge.textContent = 'Belum Terhubung';
+          statusBadge.className = 'badge badge-manual';
+          nameText.textContent = 'Printer belum dipilih';
+          discBtn.style.display = 'none';
+          if (!navigator.bluetooth) {
+            notice.textContent = 'Web Bluetooth tidak tersedia di browser ini. Gunakan Chrome Android/PC (HTTPS), atau klik Unduh Gambar / Cetak Sistem / RawBT.';
+          } else {
+            notice.textContent = 'Klik tombol cetak Bluetooth untuk memilih & menghubungkan printer thermal 58mm/80mm.';
+          }
+        }
+      }
+
+      async function connectBluetoothPrinter() {
+        if (!navigator.bluetooth) {
+          showToast('Browser ini belum mendukung Web Bluetooth');
+          return false;
+        }
+        try {
+          const device = await navigator.bluetooth.requestDevice({
+            acceptAllDevices: true,
+            optionalServices: BT_OPTIONAL_SERVICES
+          });
+          device.addEventListener('gattserverdisconnected', () => {
+            btCharacteristic = null;
+            updateBtUI();
+            showToast('Printer Bluetooth terputus');
+          });
+          const server = await device.gatt.connect();
+          const services = await server.getPrimaryServices();
+          let foundChar = null;
+          for (const svc of services) {
+            const chars = await svc.getCharacteristics();
+            for (const ch of chars) {
+              if (ch.properties.write || ch.properties.writeWithoutResponse) {
+                foundChar = ch;
+                break;
+              }
+            }
+            if (foundChar) break;
+          }
+          if (!foundChar) {
+            throw new Error('Karakteristik cetak tidak ditemukan pada perangkat ini.');
+          }
+          btDevice = device;
+          btCharacteristic = foundChar;
+          updateBtUI();
+          showToast(`Terhubung ke ${device.name || 'Printer Bluetooth'}`);
+          return true;
+        } catch (err) {
+          if (err && err.name !== 'NotFoundError') {
+            showToast('Gagal menghubungkan printer Bluetooth');
+          }
+          return false;
+        }
+      }
+
+      async function sendBytesToPrinter(bytes) {
+        if (!btCharacteristic || !btDevice || !btDevice.gatt.connected) {
+          const ok = await connectBluetoothPrinter();
+          if (!ok) return false;
+        }
+        const chunkSize = 20;
+        for (let i = 0; i < bytes.length; i += chunkSize) {
+          const slice = bytes.slice(i, i + chunkSize);
+          if (btCharacteristic.properties.writeWithoutResponse) {
+            await btCharacteristic.writeValueWithoutResponse(slice);
+          } else {
+            await btCharacteristic.writeValue(slice);
+          }
+          await new Promise((r) => setTimeout(r, 25));
+        }
+        return true;
+      }
+
+      function openReceiptModal(tx) {
+        activeReceiptTx = tx;
+        const logoImg = document.getElementById('receiptLogoImg');
+        const pct = Math.max(20, Math.min(100, Number(state.receipt.logoSize) || 40));
+        if (state.receipt.showLogo !== false && state.receipt.logoDataUrl) {
+          logoImg.src = state.receipt.logoDataUrl;
+          logoImg.style.width = pct + '%';
+          logoImg.classList.add('show');
+        } else {
+          logoImg.removeAttribute('src');
+          logoImg.classList.remove('show');
+        }
+        document.getElementById('receiptPreviewText').textContent = buildReceiptLines(tx);
+        updateBtUI();
+        document.getElementById('receiptModal').classList.add('open');
+      }
+
+      // --- ACCOUNT MODAL (ADD / EDIT ANY BALANCE) ---
+      function openAccountModal(accountId) {
+        const b = computeBalances();
+        const modal = document.getElementById('accountModal');
+        const title = document.getElementById('accountModalTitle');
+        const idInput = document.getElementById('accEditId');
+        const nameInput = document.getElementById('accNameInput');
+        const balInput = document.getElementById('accBalanceInput');
+        const delBtn = document.getElementById('deleteAccountBtn');
+
+        if (accountId) {
+          const acc = state.accounts.find((a) => a.id === accountId);
+          if (!acc) return;
+          title.textContent = acc.kind === 'cash' ? 'Edit Saldo Kas Tunai' : 'Edit Akun & Saldo Bank';
+          idInput.value = acc.id;
+          nameInput.value = acc.name;
+          const curBal = b.balances[acc.id] || 0;
+          balInput.value = curBal > 0 ? fmtNum(curBal) : (curBal === 0 ? '0' : String(curBal));
+          const canDelete = acc.kind === 'bank' && getBankAccounts().length > 1;
+          delBtn.style.display = canDelete ? 'inline-block' : 'none';
+        } else {
+          title.textContent = 'Tambah Akun Bank / E-Wallet';
+          idInput.value = '';
+          nameInput.value = '';
+          balInput.value = '';
+          delBtn.style.display = 'none';
+        }
+        modal.classList.add('open');
+        setTimeout(() => nameInput.focus(), 50);
+      }
+
+      function renderAccountsUI(b) {
+        const posTotal = state.accounts.reduce((sum, a) => sum + Math.max(0, b.balances[a.id] || 0), 0);
+
+        const grid = document.getElementById('accountsGrid');
+        grid.innerHTML = state.accounts.map((acc) => {
+          const bal = b.balances[acc.id] || 0;
+          const pct = posTotal > 0 ? Math.round((Math.max(0, bal) / posTotal) * 100) : 0;
+          const badge = acc.kind === 'cash'
+            ? '<span class="badge badge-success">Tunai</span>'
+            : '<span class="badge badge-auto">Bank</span>';
+          return `
+            <div class="acc-tile ${acc.kind === 'cash' ? 'is-cash' : ''}">
+              <div class="acc-tile-top">
+                <span class="acc-name" title="${escapeHtml(acc.name)}">${escapeHtml(acc.name)}</span>
+                ${badge}
+              </div>
+              <div class="acc-bal ${bal < 0 ? 'negative' : ''}">${fmtRp(bal)}</div>
+              <div class="acc-tile-actions">
+                <span class="acc-pct">${pct}% aset</span>
+                <button type="button" class="icon-btn" data-edit-acc="${acc.id}">Edit Saldo</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        const manageList = document.getElementById('manageAccountsList');
+        manageList.innerHTML = state.accounts.map((acc) => {
+          const bal = b.balances[acc.id] || 0;
+          return `
+            <div class="tx-item">
+              <div class="tx-left">
+                <div class="tx-top">
+                  <span class="tx-type">${escapeHtml(acc.name)}</span>
+                  <span class="badge ${acc.kind === 'cash' ? 'badge-success' : 'badge-auto'}">${acc.kind === 'cash' ? 'Kas Tunai' : 'Akun Bank'}</span>
+                </div>
+                <div class="tx-nominal">${fmtRp(bal)}</div>
+              </div>
+              <div class="tx-right">
+                <button type="button" class="icon-btn" data-edit-acc="${acc.id}">Edit Saldo</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        const bankAccounts = getBankAccounts();
+        const bankOptions = bankAccounts.map((a) => `<option value="${a.id}">${escapeHtml(a.name)} (${fmtRp(b.balances[a.id] || 0)})</option>`).join('');
+
+        const txBankSel = document.getElementById('txBankAccount');
+        const prevTxBank = txBankSel.value;
+        txBankSel.innerHTML = bankOptions;
+        if (bankAccounts.some((a) => a.id === prevTxBank)) txBankSel.value = prevTxBank;
+
+        const editBankSel = document.getElementById('editTxBankAccount');
+        editBankSel.innerHTML = bankOptions;
+
+        const filterAccSel = document.getElementById('filterAccount');
+        const prevFilterAcc = filterAccSel.value;
+        filterAccSel.innerHTML = '<option value="all">Semua Akun Bank</option>' +
+          bankAccounts.map((a) => `<option value="${a.id}">${escapeHtml(a.name)}</option>`).join('');
+        if (prevFilterAcc === 'all' || bankAccounts.some((a) => a.id === prevFilterAcc)) {
+          filterAccSel.value = prevFilterAcc;
+        }
+
+        const allOptions = state.accounts.map((a) => `<option value="${a.id}">${escapeHtml(a.name)} (${fmtRp(b.balances[a.id] || 0)})</option>`).join('');
+        const rebFrom = document.getElementById('rebalanceFrom');
+        const rebTo = document.getElementById('rebalanceTo');
+        const prevFrom = rebFrom.value;
+        const prevTo = rebTo.value;
+        rebFrom.innerHTML = allOptions;
+        rebTo.innerHTML = allOptions;
+        if (state.accounts.some((a) => a.id === prevFrom)) {
+          rebFrom.value = prevFrom;
+        } else {
+          rebFrom.value = 'cash';
+        }
+        if (state.accounts.some((a) => a.id === prevTo) && prevTo !== rebFrom.value) {
+          rebTo.value = prevTo;
+        } else if (bankAccounts[0]) {
+          rebTo.value = bankAccounts[0].id;
+        }
+
+        const auditGrid = document.getElementById('auditInputsGrid');
+        const existingValues = {};
+        auditGrid.querySelectorAll('input[data-audit-acc]').forEach((inp) => {
+          existingValues[inp.dataset.auditAcc] = inp.value;
+        });
+        auditGrid.innerHTML = state.accounts.map((acc) => `
+          <div class="field">
+            <label for="audit_inp_${acc.id}">${escapeHtml(acc.name)}</label>
+            <div class="input-wrap">
+              <span class="input-prefix">Rp</span>
+              <input type="text" inputmode="numeric" id="audit_inp_${acc.id}" data-audit-acc="${acc.id}" class="has-prefix" placeholder="0" value="${escapeHtml(existingValues[acc.id] || '')}">
+            </div>
+          </div>
+        `).join('');
+        auditGrid.querySelectorAll('input[data-audit-acc]').forEach((inp) => attachCurrencyFormatter(inp));
+      }
+
+      function renderTxItem(tx) {
+        const modeTag = tx.isManualAdmin
+          ? '<span class="badge badge-manual">Edit</span>'
+          : '<span class="badge badge-auto">Auto</span>';
+        const bankName = getAccountName(tx.bankAccountId);
+        const targetText = tx.adminTarget === 'bank' ? `Admin → ${bankName}` : 'Admin → Tunai';
+        const destParts = [tx.destBank, tx.recipient].filter(Boolean).join(' - ');
+        const metaLine = [bankName, destParts, tx.note, targetText].filter(Boolean).join(' · ');
+        return `
+          <div class="tx-item">
+            <div class="tx-left">
+              <div class="tx-top">
+                <span class="tx-type">${escapeHtml(TYPE_LABELS[tx.type] || tx.type)}</span>
+                ${modeTag}
+                <span class="tx-time">${escapeHtml(tx.date)} · ${escapeHtml(tx.time || '')}</span>
+              </div>
+              <div class="tx-nominal">${fmtRp(tx.nominal)}</div>
+              <div class="tx-note">${escapeHtml(metaLine)}</div>
+            </div>
+            <div class="tx-right">
+              <div class="tx-admin">+${fmtRp(tx.admin)}</div>
+              <div class="tx-actions">
+                <button type="button" class="icon-btn print-btn" data-print="${tx.id}">Struk</button>
+                <button type="button" class="icon-btn" data-edit="${tx.id}">Edit</button>
+                <button type="button" class="icon-btn del" data-del="${tx.id}">Hapus</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderSummary() {
+        const b = computeBalances();
+        const bankCount = getBankAccounts().length;
+        document.getElementById('statProfitToday').textContent = fmtRp(b.profitToday);
+        document.getElementById('statTxToday').textContent = `${b.countToday} transaksi · Bulan ini ${fmtRp(b.profitMonth)}`;
+        document.getElementById('statCash').textContent = fmtRp(b.cash);
+        document.getElementById('statBank').textContent = fmtRp(b.bank);
+        document.getElementById('statTotalAsset').textContent = fmtRp(b.totalAsset);
+        document.getElementById('statTotalProfitAll').textContent = `Total laba: ${fmtRp(b.profitAll)}`;
+        document.getElementById('tabCount').textContent = String(state.transactions.length);
+
+        const posTotal = Math.max(0, b.cash) + Math.max(0, b.bank);
+        const cashPct = posTotal > 0 ? Math.round((Math.max(0, b.cash) / posTotal) * 100) : 50;
+        const bankPct = 100 - cashPct;
+
+        document.getElementById('statCashPct').textContent = `${cashPct}% dari aset`;
+        document.getElementById('statBankPct').textContent = `${bankCount} akun bank · ${bankPct}%`;
+        document.getElementById('liqCashBar').style.width = `${cashPct}%`;
+        document.getElementById('liqBankBar').style.width = `${bankPct}%`;
+        document.getElementById('liqCashText').textContent = `${cashPct}%`;
+        document.getElementById('liqBankText').textContent = `${bankPct}%`;
+
+        const hasNeg = state.accounts.some((a) => (b.balances[a.id] || 0) < 0);
+        const liqStatus = document.getElementById('liqStatus');
+        if (hasNeg) {
+          liqStatus.textContent = 'Ada Saldo Minus';
+          liqStatus.className = 'badge badge-danger';
+        } else if (cashPct < 20) {
+          liqStatus.textContent = 'Tunai Menipis';
+          liqStatus.className = 'badge badge-manual';
+        } else if (bankPct < 20) {
+          liqStatus.textContent = 'Saldo Bank Menipis';
+          liqStatus.className = 'badge badge-manual';
+        } else {
+          liqStatus.textContent = 'Seimbang';
+          liqStatus.className = 'badge badge-success';
+        }
+
+        renderAccountsUI(b);
+      }
+
+      function renderTodayList() {
+        const today = todayISO();
+        const items = state.transactions.filter((t) => t.date === today);
+        const wrap = document.getElementById('todayTxList');
+        if (items.length === 0) {
+          wrap.innerHTML = '<div class="empty-state">Belum ada transaksi hari ini. Catat transaksi, scan screenshot bukti transfer, atau klik "Isi 3 Contoh".</div>';
+          return;
+        }
+        wrap.innerHTML = items.map(renderTxItem).join('');
+      }
+
+      function renderHistoryList() {
+        const period = document.getElementById('filterPeriod').value;
+        const type = document.getElementById('filterType').value;
+        const accId = document.getElementById('filterAccount').value;
+        const dateVal = document.getElementById('filterDate').value;
+        const today = todayISO();
+        const month = currentMonthPrefix();
+
+        const filtered = state.transactions.filter((tx) => {
+          if (type !== 'all' && tx.type !== type) return false;
+          if (accId !== 'all' && tx.bankAccountId !== accId) return false;
+          if (period === 'today') return tx.date === today;
+          if (period === 'month') return tx.date && tx.date.startsWith(month);
+          if (period === 'date') return !dateVal || tx.date === dateVal;
+          return true;
+        });
+
+        const totalProfit = filtered.reduce((acc, t) => acc + (Number(t.admin) || 0), 0);
+        document.getElementById('filteredProfitLabel').textContent = `Laba (${filtered.length} tx): ${fmtRp(totalProfit)}`;
+
+        const wrap = document.getElementById('historyTxList');
+        if (filtered.length === 0) {
+          wrap.innerHTML = '<div class="empty-state">Tidak ada transaksi pada filter ini.</div>';
+          return;
+        }
+        wrap.innerHTML = filtered.map(renderTxItem).join('');
+      }
+
+      function renderReceiptSettings() {
+        const cfg = state.receipt;
+        const pct = Math.max(20, Math.min(100, Number(cfg.logoSize) || 40));
+        document.getElementById('storeNameInput').value = cfg.storeName || '';
+        const emailEl = document.getElementById('backupEmailInput');
+        if (emailEl && !emailEl.value && state.backupEmail) emailEl.value = state.backupEmail;
+        document.getElementById('storePhoneInput').value = cfg.storePhone || '';
+        document.getElementById('storeFooterInput').value = cfg.footer || '';
+        document.getElementById('paperWidthSelect').value = String(cfg.paperWidth || 32);
+        document.getElementById('storeFontSizeSelect').value = cfg.storeFontSize || 'normal';
+        document.getElementById('showAdminOnReceipt').checked = Boolean(cfg.showAdmin);
+        document.getElementById('showLogoOnReceipt').checked = cfg.showLogo !== false;
+        document.getElementById('logoSizeSlider').value = String(pct);
+        document.getElementById('logoSizePercentText').textContent = pct + '%';
+
+        const prev = document.getElementById('storeLogoPreview');
+        const emptyHint = document.getElementById('storeLogoEmptyHint');
+        const remBtn = document.getElementById('removeLogoBtn');
+        if (cfg.logoDataUrl) {
+          prev.src = cfg.logoDataUrl;
+          prev.style.width = pct + '%';
+          prev.classList.add('show');
+          emptyHint.style.display = 'none';
+          remBtn.style.display = 'inline-block';
+        } else {
+          prev.removeAttribute('src');
+          prev.classList.remove('show');
+          emptyHint.style.display = 'block';
+          remBtn.style.display = 'none';
+        }
+      }
+
+      function renderRulesUI() {
+        const r = state.rules;
+        document.getElementById('ruleModeSelect').value = r.mode;
+        document.getElementById('tierSettingsBox').style.display = r.mode === 'tier' ? 'block' : 'none';
+        document.getElementById('stepSettingsBox').style.display = r.mode === 'step' ? 'block' : 'none';
+        document.getElementById('activeRuleBadge').textContent = r.mode === 'tier' ? 'Tarif Berjenjang' : 'Tarif Kelipatan';
+
+        document.getElementById('overflowStepInput').value = fmtNum(r.overflowStep);
+        document.getElementById('overflowFeeInput').value = fmtNum(r.overflowFee);
+        document.getElementById('stepUnitInput').value = fmtNum(r.stepUnit);
+        document.getElementById('stepFeeInput').value = fmtNum(r.stepFee);
+
+        const listEl = document.getElementById('tierList');
+        listEl.innerHTML = r.tiers.map((tier, idx) => `
+          <div class="tier-row" data-tier-idx="${idx}">
+            <input type="text" inputmode="numeric" class="tier-max" value="${fmtNum(tier.max)}" placeholder="Batas nominal">
+            <input type="text" inputmode="numeric" class="tier-fee" value="${fmtNum(tier.fee)}" placeholder="Admin">
+            <button type="button" class="icon-btn del" data-remove-tier="${idx}" aria-label="Hapus baris">&times;</button>
+          </div>
+        `).join('');
+
+        listEl.querySelectorAll('.tier-max, .tier-fee').forEach((inp) => {
+          attachCurrencyFormatter(inp);
+        });
+
+        updateSimPreview();
+      }
+
+      function updateSimPreview() {
+        const simNom = parseNum(document.getElementById('simNominalInput').value);
+        document.getElementById('simResultText').textContent = fmtRp(calcAutoAdmin(simNom));
+      }
+
+      function renderAll() {
+        renderSummary();
+        renderTodayList();
+        renderHistoryList();
+        renderReceiptSettings();
+        renderRulesUI();
+        updateBtUI();
+      }
+
+      function setTxType(type) {
+        selectedType = type;
+        document.querySelectorAll('#txTypeGrid .type-btn').forEach((b) => {
+          b.classList.toggle('active', b.dataset.type === type);
+        });
+      }
+
+      // Switching tabs
+      function switchTab(tabName) {
+        document.querySelectorAll('.view').forEach((v) => v.classList.remove('active'));
+        const target = document.getElementById('view-' + tabName);
+        if (target) target.classList.add('active');
+
+        document.querySelectorAll('[data-tab]').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.tab === tabName);
+        });
+      }
+
+      document.querySelectorAll('[data-tab]').forEach((btn) => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      document.getElementById('openPrinterBtn').addEventListener('click', () => {
+        switchTab('tarif');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+
+      // Scan Screenshot triggers
+      document.getElementById('triggerScanBtn').addEventListener('click', () => {
+        document.getElementById('scanScreenshotInput').click();
+      });
+
+      document.getElementById('scanScreenshotInput').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (file) openShareModePicker(file, 'Screenshot dipilih — pilih jenis struk', '');
+        e.target.value = '';
+      });
+
+      document.getElementById('clearScanBtn').addEventListener('click', () => {
+        document.getElementById('scanPreviewWrap').classList.remove('show');
+        document.getElementById('scanThumbImg').removeAttribute('src');
+        resetScannedDetails();
+      });
+
+      // Share Mode Modal (3 Pilihan Ala TRFBT)
+      document.getElementById('closeShareModeModal').addEventListener('click', () => {
+        document.getElementById('shareModeModal').classList.remove('open');
+      });
+      document.getElementById('cancelShareModeBtn').addEventListener('click', () => {
+        document.getElementById('shareModeModal').classList.remove('open');
+      });
+      document.getElementById('shareModeModal').addEventListener('click', (e) => {
+        const pickBtn = e.target.closest('[data-share-pick]');
+        if (!pickBtn) return;
+        const kind = pickBtn.dataset.sharePick;
+        const f = pendingSharedFile;
+        const t = pendingSharedText;
+        pendingSharedFile = null;
+        pendingSharedText = '';
+        document.getElementById('shareModeModal').classList.remove('open');
+        processScreenshotWithKind(f, kind, t);
+      });
+
+      // Scanned Detail Editor Modal
+      function syncSdModalFields(kind) {
+        const isPln = kind === 'pln_token' || kind === 'pln_tagihan';
+        document.getElementById('sdBankWrap').style.display = isPln ? 'none' : 'block';
+        document.getElementById('sdLblBank').textContent = kind === 'ppob' ? 'Layanan / E-Wallet' : 'Bank Tujuan';
+        document.getElementById('sdLblRecipient').textContent = isPln ? 'Nama Pelanggan PLN' : (kind === 'ppob' ? 'Nama Pelanggan' : 'Nama Penerima');
+        document.getElementById('sdLblNumber').textContent = isPln ? 'ID Pelanggan / No. Meter' : (kind === 'ppob' ? 'No. HP / ID Pelanggan' : 'No. Rekening Tujuan');
+        document.getElementById('sdPlnFields').style.display = isPln ? 'block' : 'none';
+        document.getElementById('sdPlnKwhWrap').style.display = kind === 'pln_token' ? 'block' : 'none';
+        document.getElementById('sdPlnTokenWrap').style.display = kind === 'pln_token' ? 'block' : 'none';
+        document.getElementById('sdPlnPeriodWrap').style.display = kind === 'pln_tagihan' ? 'block' : 'none';
+        document.getElementById('sdPlnStandWrap').style.display = kind === 'pln_tagihan' ? 'block' : 'none';
+      }
+
+      document.getElementById('openScannedDetailBtn').addEventListener('click', () => {
+        const d = scannedDetails;
+        document.getElementById('sdKindSelect').value = d.receiptKind || 'tf';
+        document.getElementById('sdDestBank').value = d.destBank || '';
+        document.getElementById('sdRecipient').value = d.recipient || '';
+        document.getElementById('sdDestNumber').value = d.destNumber || '';
+        document.getElementById('sdRefNo').value = d.refNo || '';
+        document.getElementById('sdPlnTarif').value = d.plnTarif || '';
+        document.getElementById('sdPlnKwh').value = d.plnKwh || '';
+        document.getElementById('sdPlnToken').value = d.plnToken || '';
+        document.getElementById('sdPlnPeriod').value = d.plnPeriod || '';
+        document.getElementById('sdPlnStand').value = d.plnStand || '';
+        document.getElementById('sdNote').value = d.note || '';
+        syncSdModalFields(d.receiptKind || 'tf');
+        document.getElementById('scannedDetailModal').classList.add('open');
+      });
+      document.getElementById('sdKindSelect').addEventListener('change', (e) => {
+        syncSdModalFields(e.target.value);
+      });
+      document.getElementById('closeScannedDetailModal').addEventListener('click', () => {
+        document.getElementById('scannedDetailModal').classList.remove('open');
+      });
+      document.getElementById('cancelScannedDetailBtn').addEventListener('click', () => {
+        document.getElementById('scannedDetailModal').classList.remove('open');
+      });
+      document.getElementById('scannedDetailForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const kind = document.getElementById('sdKindSelect').value;
+        selectedReceiptKind = kind;
+        scannedDetails = {
+          receiptKind: kind,
+          destBank: document.getElementById('sdDestBank').value.trim(),
+          recipient: document.getElementById('sdRecipient').value.trim(),
+          destNumber: document.getElementById('sdDestNumber').value.trim(),
+          refNo: document.getElementById('sdRefNo').value.trim(),
+          plnTarif: document.getElementById('sdPlnTarif').value.trim(),
+          plnKwh: document.getElementById('sdPlnKwh').value.trim(),
+          plnToken: formatToken20(document.getElementById('sdPlnToken').value.trim()),
+          plnPeriod: document.getElementById('sdPlnPeriod').value.trim(),
+          plnStand: document.getElementById('sdPlnStand').value.trim(),
+          note: document.getElementById('sdNote').value.trim()
+        };
+        document.getElementById('scannedDetailModal').classList.remove('open');
+        renderScannedSummaryBar();
+        showToast('Detail struk diperbarui');
+      });
+
+      // Logo Upload, Slider Ukuran & Remove Handlers
+      document.getElementById('logoSizeSlider').addEventListener('input', (e) => {
+        const pct = Math.max(20, Math.min(100, Number(e.target.value) || 40));
+        document.getElementById('logoSizePercentText').textContent = pct + '%';
+        const prev = document.getElementById('storeLogoPreview');
+        if (prev.classList.contains('show')) {
+          prev.style.width = pct + '%';
+        }
+        state.receipt.logoSize = pct;
+      });
+      document.getElementById('uploadLogoBtn').addEventListener('click', () => {
+        document.getElementById('storeLogoInput').click();
+      });
+      document.getElementById('storeLogoInput').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const im = new Image();
+          im.onload = () => {
+            const maxW = 360;
+            let w = Math.min(im.width, maxW);
+            let h = Math.max(16, Math.round((im.height * w) / im.width));
+            if (h > 220) {
+              w = Math.max(16, Math.round((w * 220) / h));
+              h = 220;
+            }
+            const c = document.createElement('canvas');
+            c.width = w;
+            c.height = h;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, w, h);
+            ctx.drawImage(im, 0, 0, w, h);
+            state.receipt.logoDataUrl = c.toDataURL('image/png');
+            state.receipt.showLogo = true;
+            saveState();
+            renderReceiptSettings();
+            showToast('Logo struk berhasil dipasang');
+          };
+          im.src = String(reader.result);
+        };
+        reader.readAsDataURL(file);
+        e.target.value = '';
+      });
+      document.getElementById('removeLogoBtn').addEventListener('click', () => {
+        state.receipt.logoDataUrl = '';
+        saveState();
+        renderReceiptSettings();
+        showToast('Logo struk dihapus');
+      });
+
+      // Add & Edit Account Triggers
+      document.getElementById('openAddAccountBtn').addEventListener('click', () => openAccountModal(null));
+      document.getElementById('quickAddBankFromFormBtn').addEventListener('click', () => openAccountModal(null));
+      document.getElementById('addBankFromTutupBtn').addEventListener('click', () => openAccountModal(null));
+
+      function handleEditAccountClick(e) {
+        const btn = e.target.closest('[data-edit-acc]');
+        if (btn) openAccountModal(btn.dataset.editAcc);
+      }
+      document.getElementById('accountsGrid').addEventListener('click', handleEditAccountClick);
+      document.getElementById('manageAccountsList').addEventListener('click', handleEditAccountClick);
+
+      document.getElementById('closeAccountModal').addEventListener('click', () => {
+        document.getElementById('accountModal').classList.remove('open');
+      });
+      document.getElementById('cancelAccountBtn').addEventListener('click', () => {
+        document.getElementById('accountModal').classList.remove('open');
+      });
+
+      document.getElementById('accountForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const editId = document.getElementById('accEditId').value;
+        const name = document.getElementById('accNameInput').value.trim();
+        const targetBalance = parseNum(document.getElementById('accBalanceInput').value);
+
+        if (!name) {
+          showToast('Nama akun wajib diisi');
+          return;
+        }
+
+        if (editId) {
+          const acc = state.accounts.find((a) => a.id === editId);
+          if (!acc) return;
+          const b = computeBalances();
+          const delta = b.deltas[acc.id] || 0;
+          acc.name = name;
+          acc.initialBalance = targetBalance - delta;
+          saveState();
+          document.getElementById('accountModal').classList.remove('open');
+          renderAll();
+          showToast(`Saldo ${name} diperbarui ke ${fmtRp(targetBalance)}`);
+        } else {
+          const newId = 'bank_' + Date.now();
+          state.accounts.push({
+            id: newId,
+            name,
+            kind: 'bank',
+            initialBalance: targetBalance
+          });
+          saveState();
+          document.getElementById('accountModal').classList.remove('open');
+          renderAll();
+          document.getElementById('txBankAccount').value = newId;
+          showToast(`Akun bank ${name} ditambahkan`);
+        }
+      });
+
+      document.getElementById('deleteAccountBtn').addEventListener('click', () => {
+        const editId = document.getElementById('accEditId').value;
+        const acc = state.accounts.find((a) => a.id === editId);
+        if (!acc || acc.kind === 'cash' || getBankAccounts().length <= 1) return;
+
+        document.getElementById('accountModal').classList.remove('open');
+        openConfirm(`Hapus Akun ${acc.name}?`, 'Akun bank ini akan dihapus dari daftar. Transaksi lama pada akun ini akan dipindahkan ke akun bank utama.', () => {
+          state.accounts = state.accounts.filter((a) => a.id !== editId);
+          const fallbackId = getBankAccounts()[0].id;
+          state.transactions.forEach((tx) => {
+            if (tx.bankAccountId === editId) tx.bankAccountId = fallbackId;
+          });
+          saveState();
+          renderAll();
+          showToast(`Akun ${acc.name} dihapus`);
+        });
+      });
+
+      // Transaction Type Selector
+      document.getElementById('txTypeGrid').addEventListener('click', (e) => {
+        const btn = e.target.closest('.type-btn');
+        if (!btn) return;
+        setTxType(btn.dataset.type);
+      });
+
+      // Admin Target Selector
+      document.getElementById('adminTargetRow').addEventListener('click', (e) => {
+        const btn = e.target.closest('.radio-pill');
+        if (!btn) return;
+        selectedAdminTarget = btn.dataset.target;
+        document.querySelectorAll('#adminTargetRow .radio-pill').forEach((b) => {
+          b.classList.toggle('active', b === btn);
+        });
+      });
+
+      // Nominal & Admin Formatting
+      attachCurrencyFormatter(document.getElementById('txNominal'), () => {
+        syncAdminFromNominal();
+      });
+
+      attachCurrencyFormatter(document.getElementById('txAdmin'), () => {
+        updateAdminBadge(true);
+      });
+
+      attachCurrencyFormatter(document.getElementById('accBalanceInput'));
+      attachCurrencyFormatter(document.getElementById('rebalanceAmt'));
+      attachCurrencyFormatter(document.getElementById('overflowStepInput'));
+      attachCurrencyFormatter(document.getElementById('overflowFeeInput'));
+      attachCurrencyFormatter(document.getElementById('stepUnitInput'));
+      attachCurrencyFormatter(document.getElementById('stepFeeInput'));
+      attachCurrencyFormatter(document.getElementById('simNominalInput'), updateSimPreview);
+      attachCurrencyFormatter(document.getElementById('editTxNominal'));
+      attachCurrencyFormatter(document.getElementById('editTxAdmin'));
+
+      // Quick Chips
+      document.querySelector('.quick-chips').addEventListener('click', (e) => {
+        const chip = e.target.closest('.chip');
+        if (!chip) return;
+        const input = document.getElementById('txNominal');
+        if (chip.dataset.clear) {
+          input.value = '';
+          syncAdminFromNominal();
+          return;
+        }
+        const add = Number(chip.dataset.add) || 0;
+        const next = parseNum(input.value) + add;
+        input.value = fmtNum(next);
+        syncAdminFromNominal();
+      });
+
+      // Reset Auto Admin Button
+      document.getElementById('resetAutoAdminBtn').addEventListener('click', () => {
+        isAdminManual = false;
+        syncAdminFromNominal();
+        showToast('Biaya admin dikembalikan ke tarif otomatis');
+      });
+
+      // Save & Print button
+      document.getElementById('saveAndPrintBtn').addEventListener('click', () => {
+        openReceiptAfterSave = true;
+        document.getElementById('txForm').requestSubmit();
+      });
+
+      // Submit Transaction
+      document.getElementById('txForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const nominal = parseNum(document.getElementById('txNominal').value);
+        const admin = parseNum(document.getElementById('txAdmin').value);
+        const d = scannedDetails || {};
+        const bankAccountId = document.getElementById('txBankAccount').value || getBankAccounts()[0].id;
+
+        if (nominal <= 0) {
+          openReceiptAfterSave = false;
+          showToast('Masukkan jumlah transaksi terlebih dahulu');
+          return;
+        }
+
+        const now = new Date();
+        const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+        const newTx = {
+          id: 'tx_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+          date: todayISO(),
+          time: timeStr,
+          type: selectedType,
+          receiptKind: d.receiptKind || (selectedType === 'ppob' ? 'ppob' : 'tf'),
+          bankAccountId,
+          nominal,
+          admin,
+          isManualAdmin: isAdminManual,
+          adminTarget: selectedAdminTarget,
+          destBank: d.destBank || '',
+          recipient: d.recipient || '',
+          destNumber: d.destNumber || '',
+          refNo: d.refNo || '',
+          plnTarif: d.plnTarif || '',
+          plnKwh: d.plnKwh || '',
+          plnToken: d.plnToken || '',
+          plnPeriod: d.plnPeriod || '',
+          plnStand: d.plnStand || '',
+          note: d.note || ''
+        };
+
+        state.transactions.unshift(newTx);
+        saveState();
+        document.getElementById('txNominal').value = '';
+        document.getElementById('txAdmin').value = '';
+        resetScannedDetails();
+        document.getElementById('scanPreviewWrap').classList.remove('show');
+        updateAdminBadge(false);
+        renderAll();
+        showToast(`Tersimpan · Laba admin +${fmtRp(admin)}`);
+
+        const shouldOpen = openReceiptAfterSave || document.getElementById('autoOpenReceipt').checked;
+        openReceiptAfterSave = false;
+        if (shouldOpen) {
+          openReceiptModal(newTx);
+        }
+      });
+
+      // Seed 3 Demo Transactions
+      document.getElementById('seedDemoBtn').addEventListener('click', () => {
+        const today = todayISO();
+        const firstBankId = getBankAccounts()[0].id;
+        const demos = [
+          { type: 'transfer', bankAccountId: firstBankId, nominal: 1000000, admin: calcAutoAdmin(1000000), isManualAdmin: false, adminTarget: 'cash', destBank: 'BCA', recipient: 'BUDI SANTOSO', destNumber: '1234567890', refNo: 'TRF8829104', note: '' },
+          { type: 'tarik', bankAccountId: firstBankId, nominal: 500000, admin: calcAutoAdmin(500000), isManualAdmin: false, adminTarget: 'cash', destBank: '', recipient: '', destNumber: '', refNo: 'TRK4410291', note: 'Tarik tunai kartu ATM' },
+          { type: 'setor', bankAccountId: firstBankId, nominal: 1500000, admin: 12000, isManualAdmin: true, adminTarget: 'cash', destBank: 'DANA', recipient: 'SITI AMINAH', destNumber: '081234567890', refNo: 'TOP9918231', note: 'Admin diedit manual' }
+        ];
+        demos.forEach((d, idx) => {
+          state.transactions.unshift({
+            id: 'demo_' + Date.now() + '_' + idx,
+            date: today,
+            time: '09:0' + (idx + 1),
+            ...d
+          });
+        });
+        saveState();
+        renderAll();
+        showToast('3 transaksi contoh ditambahkan');
+      });
+
+      // Delegate Print, Edit & Delete on both lists
+      function handleTxListClick(e) {
+        const printBtn = e.target.closest('[data-print]');
+        const editBtn = e.target.closest('[data-edit]');
+        const delBtn = e.target.closest('[data-del]');
+        if (printBtn) {
+          const tx = state.transactions.find((t) => t.id === printBtn.dataset.print);
+          if (tx) openReceiptModal(tx);
+          return;
+        }
+        if (editBtn) {
+          const tx = state.transactions.find((t) => t.id === editBtn.dataset.edit);
+          if (!tx) return;
+          document.getElementById('editTxId').value = tx.id;
+          document.getElementById('editTxType').value = tx.type;
+          document.getElementById('editTxBankAccount').value = tx.bankAccountId || getBankAccounts()[0].id;
+          document.getElementById('editTxNominal').value = fmtNum(tx.nominal);
+          document.getElementById('editTxAdmin').value = fmtNum(tx.admin);
+          document.getElementById('editTxTarget').value = tx.adminTarget || 'cash';
+          document.getElementById('editTxDestBank').value = tx.destBank || '';
+          document.getElementById('editTxRecipient').value = tx.recipient || '';
+          document.getElementById('editTxDestNumber').value = tx.destNumber || '';
+          document.getElementById('editTxRefNo').value = tx.refNo || '';
+          document.getElementById('editTxNote').value = tx.note || '';
+          document.getElementById('editModal').classList.add('open');
+        }
+        if (delBtn) {
+          const txId = delBtn.dataset.del;
+          openConfirm('Hapus Transaksi?', 'Saldo kas, rekening bank, dan laba admin akan dihitung ulang otomatis.', () => {
+            state.transactions = state.transactions.filter((t) => t.id !== txId);
+            saveState();
+            renderAll();
+            showToast('Transaksi dihapus');
+          });
+        }
+      }
+
+      document.getElementById('todayTxList').addEventListener('click', handleTxListClick);
+      document.getElementById('historyTxList').addEventListener('click', handleTxListClick);
+
+      // Bluetooth & Receipt Settings Actions
+      document.getElementById('connectBtBtn').addEventListener('click', connectBluetoothPrinter);
+
+      document.getElementById('disconnectBtBtn').addEventListener('click', () => {
+        if (btDevice && btDevice.gatt && btDevice.gatt.connected) {
+          btDevice.gatt.disconnect();
+        }
+        btDevice = null;
+        btCharacteristic = null;
+        updateBtUI();
+        showToast('Printer Bluetooth diputuskan');
+      });
+
+      document.getElementById('testPrintBtBtn').addEventListener('click', () => {
+        const sampleTx = {
+          id: 'TEST0001',
+          date: todayISO(),
+          time: '12:00',
+          type: 'transfer',
+          bankAccountId: getBankAccounts()[0].id,
+          nominal: 500000,
+          admin: calcAutoAdmin(500000),
+          destBank: 'BCA',
+          recipient: 'CONTOH PENERIMA',
+          destNumber: '1234567890',
+          refNo: 'TEST58MM01',
+          note: 'Tes Printer Thermal'
+        };
+        openReceiptModal(sampleTx);
+      });
+
+      document.getElementById('saveReceiptSettingsBtn').addEventListener('click', () => {
+        state.receipt.storeName = document.getElementById('storeNameInput').value.trim() || 'AGEN MINI ATM';
+        state.receipt.storePhone = document.getElementById('storePhoneInput').value.trim();
+        state.receipt.footer = document.getElementById('storeFooterInput').value.trim();
+        state.receipt.paperWidth = Number(document.getElementById('paperWidthSelect').value) === 48 ? 48 : 32;
+        state.receipt.showAdmin = document.getElementById('showAdminOnReceipt').checked;
+        state.receipt.showLogo = document.getElementById('showLogoOnReceipt').checked;
+        state.receipt.logoSize = Math.max(20, Math.min(100, Number(document.getElementById('logoSizeSlider').value) || 40));
+        state.receipt.storeFontSize = document.getElementById('storeFontSizeSelect').value || 'normal';
+        saveState();
+        showToast('Pengaturan struk disimpan');
+      });
+
+      // Receipt Modal Actions
+      document.getElementById('closeReceiptModal').addEventListener('click', () => {
+        document.getElementById('receiptModal').classList.remove('open');
+      });
+
+      document.getElementById('printViaBtBtn').addEventListener('click', async () => {
+        if (!activeReceiptTx) return;
+        try {
+          const bytes = await buildEscPosBytes(activeReceiptTx);
+          const sent = await sendBytesToPrinter(bytes);
+          if (sent) {
+            showToast('Struk berhasil dikirim ke printer Bluetooth');
+          }
+        } catch (err) {
+          showToast('Gagal mencetak ke printer Bluetooth');
+        }
+      });
+
+      document.getElementById('downloadReceiptPngBtn').addEventListener('click', () => {
+        if (!activeReceiptTx) return;
+        downloadReceiptAsPng(activeReceiptTx);
+      });
+
+      document.getElementById('printViaBrowserBtn').addEventListener('click', () => {
+        if (!activeReceiptTx) return;
+        const pLogo = document.getElementById('printOnlyLogo');
+        const pct = Math.max(20, Math.min(100, Number(state.receipt.logoSize) || 40));
+        if (state.receipt.showLogo !== false && state.receipt.logoDataUrl) {
+          pLogo.src = state.receipt.logoDataUrl;
+          pLogo.style.width = pct + '%';
+          pLogo.classList.add('show');
+        } else {
+          pLogo.removeAttribute('src');
+          pLogo.classList.remove('show');
+        }
+        document.getElementById('printOnlyText').textContent = buildReceiptLines(activeReceiptTx);
+        window.print();
+      });
+
+      document.getElementById('copyReceiptBtn').addEventListener('click', () => {
+        if (!activeReceiptTx) return;
+        const text = buildReceiptLines(activeReceiptTx);
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => {
+            showToast('Teks struk disalin');
+          }).catch(() => fallbackCopy(text));
+        } else {
+          fallbackCopy(text);
+        }
+      });
+
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast('Teks struk disalin');
+        } catch (e) {
+          showToast('Gagal menyalin teks');
+        }
+        document.body.removeChild(ta);
+      }
+
+      // Edit Modal Actions
+      document.getElementById('closeEditModal').addEventListener('click', () => {
+        document.getElementById('editModal').classList.remove('open');
+      });
+      document.getElementById('cancelEditBtn').addEventListener('click', () => {
+        document.getElementById('editModal').classList.remove('open');
+      });
+      document.getElementById('editAutoAdminBtn').addEventListener('click', () => {
+        const nom = parseNum(document.getElementById('editTxNominal').value);
+        document.getElementById('editTxAdmin').value = fmtNum(calcAutoAdmin(nom));
+      });
+      document.getElementById('editTxForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const id = document.getElementById('editTxId').value;
+        const tx = state.transactions.find((t) => t.id === id);
+        if (!tx) return;
+        const newNom = parseNum(document.getElementById('editTxNominal').value);
+        const newAdm = parseNum(document.getElementById('editTxAdmin').value);
+        tx.type = document.getElementById('editTxType').value;
+        tx.bankAccountId = document.getElementById('editTxBankAccount').value;
+        tx.nominal = newNom;
+        tx.admin = newAdm;
+        tx.isManualAdmin = newAdm !== calcAutoAdmin(newNom);
+        tx.adminTarget = document.getElementById('editTxTarget').value;
+        tx.destBank = document.getElementById('editTxDestBank').value.trim();
+        tx.recipient = document.getElementById('editTxRecipient').value.trim();
+        tx.destNumber = document.getElementById('editTxDestNumber').value.trim();
+        tx.refNo = document.getElementById('editTxRefNo').value.trim();
+        tx.note = document.getElementById('editTxNote').value.trim();
+        saveState();
+        document.getElementById('editModal').classList.remove('open');
+        renderAll();
+        showToast('Perubahan transaksi disimpan');
+      });
+
+      // Filters
+      document.getElementById('filterPeriod').addEventListener('change', (e) => {
+        const dateInput = document.getElementById('filterDate');
+        dateInput.style.display = e.target.value === 'date' ? 'block' : 'none';
+        if (e.target.value === 'date' && !dateInput.value) {
+          dateInput.value = todayISO();
+        }
+        renderHistoryList();
+      });
+      document.getElementById('filterType').addEventListener('change', renderHistoryList);
+      document.getElementById('filterAccount').addEventListener('change', renderHistoryList);
+      document.getElementById('filterDate').addEventListener('change', renderHistoryList);
+
+      // Audit / Tutup Buku (Multi-Account)
+      document.getElementById('runAuditBtn').addEventListener('click', () => {
+        const b = computeBalances();
+        let totalDiff = 0;
+        const rowsHtml = state.accounts.map((acc) => {
+          const inp = document.getElementById('audit_inp_' + acc.id);
+          const actual = parseNum(inp ? inp.value : 0);
+          const expected = b.balances[acc.id] || 0;
+          const diff = actual - expected;
+          totalDiff += diff;
+          return `${escapeHtml(acc.name)}: <strong>${diff >= 0 ? '+' : ''}${fmtRp(diff)}</strong> (Buku: ${fmtRp(expected)})`;
+        }).join('<br>');
+
+        let cls = 'ok';
+        let title = 'Cocok Sempurna (Selisih Rp 0)';
+        if (totalDiff < 0) {
+          cls = 'diff';
+          title = `Kurang / Tekor ${fmtRp(Math.abs(totalDiff))}`;
+        } else if (totalDiff > 0) {
+          cls = 'plus';
+          title = `Lebih / Surplus ${fmtRp(totalDiff)}`;
+        }
+
+        document.getElementById('auditResult').innerHTML = `
+          <div class="audit-box ${cls}">
+            <strong style="display:block;font-size:15px;margin-bottom:6px">${title}</strong>
+            <div style="font-size:12.5px;line-height:1.6">${rowsHtml}</div>
+          </div>
+        `;
+      });
+
+      // Pindah Saldo Antar Akun
+      document.getElementById('applyRebalanceBtn').addEventListener('click', () => {
+        const fromId = document.getElementById('rebalanceFrom').value;
+        const toId = document.getElementById('rebalanceTo').value;
+        const amt = parseNum(document.getElementById('rebalanceAmt').value);
+        if (fromId === toId) {
+          showToast('Akun asal dan tujuan tidak boleh sama');
+          return;
+        }
+        if (amt <= 0) {
+          showToast('Masukkan nominal pindah saldo');
+          return;
+        }
+        const fromAcc = state.accounts.find((a) => a.id === fromId);
+        const toAcc = state.accounts.find((a) => a.id === toId);
+        if (!fromAcc || !toAcc) return;
+
+        fromAcc.initialBalance -= amt;
+        toAcc.initialBalance += amt;
+        document.getElementById('rebalanceAmt').value = '';
+        saveState();
+        renderAll();
+        showToast(`Pindah ${fmtRp(amt)} ke ${toAcc.name} dicatat`);
+      });
+
+      // Rules Settings
+      document.getElementById('ruleModeSelect').addEventListener('change', (e) => {
+        state.rules.mode = e.target.value;
+        renderRulesUI();
+      });
+
+      document.getElementById('addTierBtn').addEventListener('click', () => {
+        const lastMax = state.rules.tiers.length
+          ? state.rules.tiers[state.rules.tiers.length - 1].max
+          : 0;
+        state.rules.tiers.push({ max: lastMax + 1000000, fee: 5000 });
+        renderRulesUI();
+      });
+
+      document.getElementById('tierList').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-remove-tier]');
+        if (!btn) return;
+        const idx = Number(btn.dataset.removeTier);
+        state.rules.tiers.splice(idx, 1);
+        renderRulesUI();
+      });
+
+      document.getElementById('saveRulesBtn').addEventListener('click', () => {
+        state.rules.mode = document.getElementById('ruleModeSelect').value;
+        const rows = document.querySelectorAll('#tierList .tier-row');
+        const nextTiers = [];
+        rows.forEach((row) => {
+          const max = parseNum(row.querySelector('.tier-max').value);
+          const fee = parseNum(row.querySelector('.tier-fee').value);
+          if (max > 0) nextTiers.push({ max, fee });
+        });
+        nextTiers.sort((a, b) => a.max - b.max);
+        state.rules.tiers = nextTiers;
+        state.rules.overflowStep = Math.max(1, parseNum(document.getElementById('overflowStepInput').value) || 1000000);
+        state.rules.overflowFee = parseNum(document.getElementById('overflowFeeInput').value);
+        state.rules.stepUnit = Math.max(1, parseNum(document.getElementById('stepUnitInput').value) || 1000000);
+        state.rules.stepFee = parseNum(document.getElementById('stepFeeInput').value);
+        saveState();
+        renderRulesUI();
+        syncAdminFromNominal();
+        showToast('Aturan tarif otomatis disimpan');
+      });
+
+      // Backup ke Email
+      function getScopedTransactions(scope) {
+        const today = todayISO();
+        const month = currentMonthPrefix();
+        return state.transactions.filter((tx) => {
+          if (scope === 'today') return tx.date === today;
+          if (scope === 'month') return tx.date && tx.date.startsWith(month);
+          return true;
+        });
+      }
+
+      function buildEmailBackupPayload() {
+        const email = document.getElementById('backupEmailInput').value.trim();
+        const scope = document.getElementById('backupEmailScope').value;
+        state.backupEmail = email;
+        saveState();
+
+        const txs = getScopedTransactions(scope);
+        const b = computeBalances();
+        const scopeLabel = scope === 'today' ? `Hari Ini (${todayISO()})` : scope === 'month' ? `Bulan ${currentMonthPrefix()}` : 'Semua Waktu';
+        const totalAdmin = txs.reduce((acc, t) => acc + (Number(t.admin) || 0), 0);
+        const totalNominal = txs.reduce((acc, t) => acc + (Number(t.nominal) || 0), 0);
+
+        const subject = `Backup Pembukuan ${state.receipt.storeName || 'Buku Mini ATM'} - ${scopeLabel}`;
+        const accLines = state.accounts.map((a) => `- ${a.name}: ${fmtRp(b.balances[a.id] || 0)}`).join('\n');
+        const txLines = txs.length === 0
+          ? '(Belum ada transaksi pada periode ini)'
+          : txs.map((t, i) => {
+              const dest = [t.destBank, t.recipient, t.destNumber].filter(Boolean).join(' / ');
+              return `${i + 1}. [${t.date} ${t.time || ''}] ${TYPE_LABELS[t.type] || t.type} (${getAccountName(t.bankAccountId)}) | Nominal: ${fmtRp(t.nominal)} | Admin: ${fmtRp(t.admin)}${dest ? ' | Tujuan: ' + dest : ''}${t.note ? ' | Ket: ' + t.note : ''}`;
+            }).join('\n');
+
+        const fullBody = [
+          `LAPORAN & BACKUP PEMBUKUAN ${String(state.receipt.storeName || 'BUKU MINI ATM').toUpperCase()}`,
+          `Periode: ${scopeLabel}`,
+          `Tanggal Backup: ${todayISO()}`,
+          '',
+          '=== POSISI SALDO TERKINI ===',
+          accLines,
+          `Total Aset Kerja: ${fmtRp(b.totalAsset)}`,
+          '',
+          '=== RINGKASAN TRANSAKSI ===',
+          `Jumlah Transaksi: ${txs.length}`,
+          `Total Nominal Perputaran: ${fmtRp(totalNominal)}`,
+          `Total Laba Admin: ${fmtRp(totalAdmin)}`,
+          '',
+          '=== DAFTAR TRANSAKSI ===',
+          txLines
+        ].join('\n');
+
+        return { email, scope, scopeLabel, subject, fullBody, txs };
+      }
+
+      function buildCsvText(txs) {
+        const header = ['Tanggal', 'Jam', 'Jenis', 'Akun_Bank', 'Tujuan', 'Penerima', 'No_Rek', 'No_Ref', 'Nominal', 'Biaya_Admin_Laba', 'Mode_Admin', 'Admin_Masuk', 'Catatan'];
+        const rows = txs.map((t) => [
+          t.date,
+          t.time || '',
+          TYPE_LABELS[t.type] || t.type,
+          '"' + getAccountName(t.bankAccountId).replace(/"/g, '""') + '"',
+          '"' + String(t.destBank || '').replace(/"/g, '""') + '"',
+          '"' + String(t.recipient || '').replace(/"/g, '""') + '"',
+          '"' + String(t.destNumber || '').replace(/"/g, '""') + '"',
+          '"' + String(t.refNo || '').replace(/"/g, '""') + '"',
+          t.nominal,
+          t.admin,
+          t.isManualAdmin ? 'Manual' : 'Otomatis',
+          t.adminTarget === 'bank' ? getAccountName(t.bankAccountId) : 'Kas Tunai',
+          '"' + String(t.note || '').replace(/"/g, '""') + '"'
+        ].join(','));
+        return [header.join(','), ...rows].join('\n');
+      }
+
+      document.getElementById('backupEmailInput').addEventListener('change', (e) => {
+        state.backupEmail = e.target.value.trim();
+        saveState();
+      });
+
+      document.getElementById('backupViaMailtoBtn').addEventListener('click', () => {
+        const p = buildEmailBackupPayload();
+        let bodyForUrl = p.fullBody;
+        if (bodyForUrl.length > 1600) {
+          bodyForUrl = p.fullBody.slice(0, 1500) + '\n\n... (Data lengkap terlalu panjang untuk tautan email, file CSV telah diunduh otomatis untuk dilampirkan)';
+          downloadFile(buildCsvText(p.txs), `backup_email_mini_atm_${todayISO()}.csv`, 'text/csv;charset=utf-8;');
+        }
+        const mailtoUrl = `mailto:${encodeURIComponent(p.email)}?subject=${encodeURIComponent(p.subject)}&body=${encodeURIComponent(bodyForUrl)}`;
+        window.location.href = mailtoUrl;
+        showToast('Membuka aplikasi email untuk backup');
+      });
+
+      document.getElementById('backupViaGmailBtn').addEventListener('click', () => {
+        const p = buildEmailBackupPayload();
+        let bodyForUrl = p.fullBody;
+        if (bodyForUrl.length > 1600) {
+          bodyForUrl = p.fullBody.slice(0, 1500) + '\n\n... (Data lengkap terlalu panjang, file CSV telah diunduh otomatis untuk dilampirkan)';
+          downloadFile(buildCsvText(p.txs), `backup_email_mini_atm_${todayISO()}.csv`, 'text/csv;charset=utf-8;');
+        }
+        const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(p.email)}&su=${encodeURIComponent(p.subject)}&body=${encodeURIComponent(bodyForUrl)}`;
+        window.open(gmailUrl, '_blank', 'noopener,noreferrer');
+        showToast('Membuka Gmail Web untuk backup');
+      });
+
+      document.getElementById('copyEmailBackupBtn').addEventListener('click', () => {
+        const p = buildEmailBackupPayload();
+        downloadFile(buildCsvText(p.txs), `backup_email_mini_atm_${todayISO()}.csv`, 'text/csv;charset=utf-8;');
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(p.fullBody).then(() => {
+            showToast('Teks laporan disalin & file CSV diunduh');
+          }).catch(() => fallbackCopy(p.fullBody));
+        } else {
+          fallbackCopy(p.fullBody);
+        }
+      });
+
+      // Export CSV
+      document.getElementById('exportCsvBtn').addEventListener('click', () => {
+        const header = ['Tanggal', 'Jam', 'Jenis', 'Akun_Bank', 'Tujuan', 'Penerima', 'No_Rek', 'No_Ref', 'Nominal', 'Biaya_Admin_Laba', 'Mode_Admin', 'Admin_Masuk', 'Catatan'];
+        const rows = state.transactions.map((t) => [
+          t.date,
+          t.time || '',
+          TYPE_LABELS[t.type] || t.type,
+          '"' + getAccountName(t.bankAccountId).replace(/"/g, '""') + '"',
+          '"' + String(t.destBank || '').replace(/"/g, '""') + '"',
+          '"' + String(t.recipient || '').replace(/"/g, '""') + '"',
+          '"' + String(t.destNumber || '').replace(/"/g, '""') + '"',
+          '"' + String(t.refNo || '').replace(/"/g, '""') + '"',
+          t.nominal,
+          t.admin,
+          t.isManualAdmin ? 'Manual' : 'Otomatis',
+          t.adminTarget === 'bank' ? getAccountName(t.bankAccountId) : 'Kas Tunai',
+          '"' + String(t.note || '').replace(/"/g, '""') + '"'
+        ].join(','));
+        const csv = [header.join(','), ...rows].join('\n');
+        downloadFile(csv, `pembukuan_mini_atm_${todayISO()}.csv`, 'text/csv;charset=utf-8;');
+        showToast('File CSV diunduh');
+      });
+
+      // Export & Import JSON
+      document.getElementById('exportJsonBtn').addEventListener('click', () => {
+        downloadFile(JSON.stringify(state, null, 2), `backup_mini_atm_${todayISO()}.json`, 'application/json');
+        showToast('Backup JSON diunduh');
+      });
+
+      document.getElementById('importJsonBtn').addEventListener('click', () => {
+        document.getElementById('importJsonFile').click();
+      });
+
+      document.getElementById('importJsonFile').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result));
+            if (!Array.isArray(parsed.transactions)) throw new Error('Invalid');
+            const accounts = normalizeAccounts(parsed);
+            const firstBankId = accounts.find((a) => a.kind === 'bank').id;
+            state = {
+              accounts,
+              rules: parsed.rules || state.rules,
+              receipt: parsed.receipt ? Object.assign({}, DEFAULT_STATE.receipt, parsed.receipt) : state.receipt,
+              transactions: parsed.transactions.map((t) => Object.assign({}, t, { bankAccountId: t.bankAccountId || firstBankId }))
+            };
+            saveState();
+            renderAll();
+            showToast('Data berhasil dipulihkan');
+          } catch (err) {
+            showToast('File backup tidak valid');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      // Reset All Transactions
+      document.getElementById('clearAllTxBtn').addEventListener('click', () => {
+        openConfirm('Reset Semua Transaksi?', 'Semua riwayat transaksi akan dihapus, namun daftar akun bank dan tarif admin tetap tersimpan.', () => {
+          state.transactions = [];
+          saveState();
+          renderAll();
+          showToast('Semua transaksi telah direset');
+        });
+      });
+
+      // Confirm Modal Helpers
+      function openConfirm(title, message, onOk) {
+        document.getElementById('confirmTitle').textContent = title;
+        document.getElementById('confirmMessage').textContent = message;
+        pendingConfirmAction = onOk;
+        document.getElementById('confirmModal').classList.add('open');
+      }
+
+      function closeConfirm() {
+        document.getElementById('confirmModal').classList.remove('open');
+        pendingConfirmAction = null;
+      }
+
+      document.getElementById('closeConfirmModal').addEventListener('click', closeConfirm);
+      document.getElementById('cancelConfirmBtn').addEventListener('click', closeConfirm);
+      document.getElementById('okConfirmBtn').addEventListener('click', () => {
+        if (pendingConfirmAction) pendingConfirmAction();
+        closeConfirm();
+      });
+
+      // Install Modal & PWA Prompt
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        document.getElementById('nativeInstallWrap').style.display = 'block';
+      });
+
+      document.getElementById('openInstallBtn').addEventListener('click', () => {
+        document.getElementById('installModal').classList.add('open');
+      });
+
+      document.getElementById('closeInstallModal').addEventListener('click', () => {
+        document.getElementById('installModal').classList.remove('open');
+      });
+
+      document.getElementById('triggerPwaInstallBtn').addEventListener('click', async () => {
+        if (!deferredInstallPrompt) return;
+        deferredInstallPrompt.prompt();
+        await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+        document.getElementById('nativeInstallWrap').style.display = 'none';
+        document.getElementById('installModal').classList.remove('open');
+      });
+
+      document.getElementById('downloadAppHtmlBtn').addEventListener('click', () => {
+        const html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+        downloadFile(html, 'buku_mini_atm.html', 'text/html;charset=utf-8;');
+        showToast('File buku_mini_atm.html diunduh');
+      });
+
+      function downloadFile(content, filename, mime) {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      // Close modals on backdrop click
+      ['accountModal', 'receiptModal', 'shareModeModal', 'scannedDetailModal', 'editModal', 'confirmModal', 'installModal'].forEach((id) => {
+        const el = document.getElementById(id);
+        el.addEventListener('click', (e) => {
+          if (e.target === el) el.classList.remove('open');
+        });
+      });
+
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
+        });
+      }
+
+      renderAll();
+      checkIncomingSharedFile();
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          checkIncomingSharedFile();
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
