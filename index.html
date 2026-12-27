@@ -1484,6 +1484,15 @@
           </div>
         </div>
 
+        <div class="field">
+          <label for="printModeSelect">Mode Cetak Utama (Anti Putus di HP)</label>
+          <select id="printModeSelect">
+            <option value="bt">Web Bluetooth Langsung (Tanpa Aplikasi Tambahan)</option>
+            <option value="rawbt">RawBT Otomatis (1 Klik Anti Putus — Rekomendasi Android)</option>
+          </select>
+          <p class="helper-text" id="printModeHint">Jika Web Bluetooth sering putus saat keluar aplikasi, pilih <strong>RawBT Otomatis</strong> (pasang aplikasi RawBT di Play Store &amp; pilih RPP02N sekali di RawBT).</p>
+        </div>
+
 
 
         <div class="two-col">
@@ -1927,7 +1936,8 @@
           footer: 'Terima kasih telah bertransaksi',
           paperWidth: 32,
           showAdmin: true,
-          storeFontSize: 'normal'
+          storeFontSize: 'normal',
+          printMode: 'bt'
         },
         backupEmail: '',
         transactions: []
@@ -3043,6 +3053,23 @@
         const notice = document.getElementById('receiptBtNotice');
 
         dot.classList.toggle('connected', connected);
+        const isRawBt = state.receipt && state.receipt.printMode === 'rawbt';
+        const printBtn = document.getElementById('printViaBtBtn');
+        if (printBtn) {
+          printBtn.textContent = isRawBt
+            ? 'Cetak Langsung via RawBT (1 Klik Otomatis)'
+            : 'Cetak via Printer Bluetooth (ESC/POS)';
+        }
+        if (isRawBt) {
+          dot.classList.add('connected');
+          label.textContent = 'RawBT Aktif';
+          statusBadge.textContent = 'RawBT Otomatis';
+          statusBadge.className = 'badge badge-success';
+          nameText.textContent = 'RawBT Print Service (Anti Putus)';
+          discBtn.style.display = 'none';
+          notice.textContent = 'Mode RawBT Otomatis aktif. Ketuk tombol cetak untuk langsung print ke RPP02N tanpa hubungkan ulang Bluetooth.';
+          return;
+        }
         if (connected) {
           const devName = btDevice.name || 'Printer Bluetooth';
           label.textContent = devName.slice(0, 12);
@@ -3209,7 +3236,26 @@
         }
       }
 
+      function bytesToBase64(uint8) {
+        let bin = '';
+        const chunk = 0x8000;
+        for (let i = 0; i < uint8.length; i += chunk) {
+          bin += String.fromCharCode.apply(null, uint8.subarray(i, i + chunk));
+        }
+        return btoa(bin);
+      }
+
+      function sendBytesToRawBt(bytes) {
+        const b64 = bytesToBase64(bytes);
+        const intentUrl = `intent:base64,${b64}#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;`;
+        window.location.href = intentUrl;
+        return true;
+      }
+
       async function sendBytesToPrinter(bytes) {
+        if (state.receipt.printMode === 'rawbt') {
+          return sendBytesToRawBt(bytes);
+        }
         if (!btCharacteristic || !btDevice || !btDevice.gatt.connected) {
           const autoOk = await tryAutoReconnectBluetooth(true);
           if (!autoOk) {
@@ -3487,6 +3533,8 @@
         document.getElementById('paperWidthSelect').value = String(cfg.paperWidth || 32);
         document.getElementById('storeFontSizeSelect').value = cfg.storeFontSize || 'normal';
         document.getElementById('showAdminOnReceipt').checked = Boolean(cfg.showAdmin);
+        const pmSel = document.getElementById('printModeSelect');
+        if (pmSel) pmSel.value = cfg.printMode === 'rawbt' ? 'rawbt' : 'bt';
       }
 
       function renderRulesUI() {
@@ -3956,9 +4004,22 @@
         state.receipt.paperWidth = Number(document.getElementById('paperWidthSelect').value) === 48 ? 48 : 32;
         state.receipt.showAdmin = document.getElementById('showAdminOnReceipt').checked;
         state.receipt.storeFontSize = document.getElementById('storeFontSizeSelect').value || 'normal';
+        const pmSel = document.getElementById('printModeSelect');
+        state.receipt.printMode = (pmSel && pmSel.value === 'rawbt') ? 'rawbt' : 'bt';
+        updateBtUI();
         saveState();
         showToast('Pengaturan struk disimpan');
       });
+
+      const printModeSelEl = document.getElementById('printModeSelect');
+      if (printModeSelEl) {
+        printModeSelEl.addEventListener('change', (e) => {
+          state.receipt.printMode = e.target.value === 'rawbt' ? 'rawbt' : 'bt';
+          saveState();
+          updateBtUI();
+          showToast(state.receipt.printMode === 'rawbt' ? 'Mode RawBT Otomatis (Anti Putus) diaktifkan' : 'Mode Web Bluetooth Langsung diaktifkan');
+        });
+      }
 
       // Receipt Modal Actions
       document.getElementById('closeReceiptModal').addEventListener('click', () => {
@@ -3971,7 +4032,7 @@
           const bytes = await buildEscPosBytes(activeReceiptTx);
           const sent = await sendBytesToPrinter(bytes);
           if (sent) {
-            showToast('Struk berhasil dikirim ke printer Bluetooth');
+            showToast(state.receipt.printMode === 'rawbt' ? 'Struk dikirim langsung ke RawBT' : 'Struk berhasil dikirim ke printer Bluetooth');
           }
         } catch (err) {
           showToast('Gagal mencetak ke printer Bluetooth');
@@ -4434,6 +4495,7 @@
       });
       window.addEventListener('focus', () => { tryAutoReconnectBluetooth(true); });
       window.addEventListener('pageshow', () => { tryAutoReconnectBluetooth(true); });
+      document.addEventListener('pointerdown', () => { if (state.receipt.printMode !== 'rawbt') tryAutoReconnectBluetooth(true); }, { once: true });
       checkIncomingSharedFile();
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') {
