@@ -3005,8 +3005,36 @@
         showToast('Gambar struk PNG diunduh (siap kirim WA)');
       }
 
+      const LAST_PRINTER_KEY = 'buku_mini_atm_last_printer';
+      const boundBtDevices = new WeakSet();
+      let btManualDisconnect = false;
+      let btReconnectInFlight = null;
+
+      function getSavedPrinter() {
+        try {
+          const raw = localStorage.getItem(LAST_PRINTER_KEY);
+          return raw ? JSON.parse(raw) : null;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function saveLastPrinter(device) {
+        try {
+          if (device) {
+            localStorage.setItem(LAST_PRINTER_KEY, JSON.stringify({
+              id: device.id || '',
+              name: device.name || 'Printer Bluetooth'
+            }));
+          } else {
+            localStorage.removeItem(LAST_PRINTER_KEY);
+          }
+        } catch (e) {}
+      }
+
       function updateBtUI() {
         const connected = Boolean(btDevice && btDevice.gatt && btDevice.gatt.connected && btCharacteristic);
+        const saved = getSavedPrinter();
         const dot = document.getElementById('headerBtDot');
         const label = document.getElementById('headerBtLabel');
         const statusBadge = document.getElementById('settingsBtStatus');
@@ -3024,16 +3052,134 @@
           discBtn.style.display = 'inline-block';
           notice.textContent = `Terhubung ke ${devName}. Siap cetak langsung.`;
         } else {
-          label.textContent = 'Printer BT';
-          statusBadge.textContent = 'Belum Terhubung';
-          statusBadge.className = 'badge badge-manual';
-          nameText.textContent = 'Printer belum dipilih';
+          label.textContent = saved ? saved.name.slice(0, 10) : 'Printer BT';
+          statusBadge.textContent = saved ? 'Sambung Ulang Otomatis' : 'Belum Terhubung';
+          statusBadge.className = saved ? 'badge badge-auto' : 'badge badge-manual';
+          nameText.textContent = saved ? `${saved.name} (tersimpan)` : 'Printer belum dipilih';
           discBtn.style.display = 'none';
           if (!navigator.bluetooth) {
             notice.textContent = 'Web Bluetooth tidak tersedia di browser ini. Gunakan Chrome Android/PC (HTTPS), atau klik Unduh Gambar / Cetak Sistem / RawBT.';
+          } else if (saved) {
+            notice.textContent = `Printer terakhir (${saved.name}) tersimpan. Aplikasi akan mencoba menghubungkan ulang otomatis saat cetak.`;
           } else {
             notice.textContent = 'Klik tombol cetak Bluetooth untuk memilih & menghubungkan printer thermal 58mm/80mm.';
           }
+        }
+      }
+
+      async function attachGattAndCharacteristic(device) {
+        if (!device || !device.gatt) return false;
+        if (!boundBtDevices.has(device)) {
+          boundBtDevices.add(device);
+          device.addEventListener('gattserverdisconnected', () => {
+            btCharacteristic = null;
+            updateBtUI();
+            if (!btManualDisconnect && document.visibilityState === 'visible') {
+              setTimeout(() => { tryAutoReconnectBluetooth(true); }, 1600);
+            }
+          });
+        }
+        const server = device.gatt.connected ? device.gatt : await device.gatt.connect();
+        const services = await server.getPrimaryServices();
+        let foundChar = null;
+        for (const svc of services) {
+          const chars = await svc.getCharacteristics();
+          for (const ch of chars) {
+            if (ch.properties.write || ch.properties.writeWithoutResponse) {
+              foundChar = ch;
+              break;
+            }
+          }
+          if (foundChar) break;
+        }
+        if (!foundChar) {
+          throw new Error('Karakteristik cetak tidak ditemukan pada perangkat ini.');
+        }
+        btManualDisconnect = false;
+        btDevice = device;
+        btCharacteristic = foundChar;
+        saveLastPrinter(device);
+        updateBtUI();
+        return true;
+      }
+
+      async function tryConnectWithAdFallback(device) {
+        try {
+          return await attachGattAndCharacteristic(device);
+        } catch (err) {
+          if (typeof device.watchAdvertisements === 'function') {
+            return await new Promise((resolve) => {
+              const ac = new AbortController();
+              const timer = setTimeout(() => {
+                ac.abort();
+                resolve(false);
+              }, 3500);
+              const onAd = async () => {
+                clearTimeout(timer);
+                ac.abort();
+                device.removeEventListener('advertisementreceived', onAd);
+                try {
+                  const ok = await attachGattAndCharacteristic(device);
+                  resolve(ok);
+                } catch (e) {
+                  resolve(false);
+                }
+              };
+              device.addEventListener('advertisementreceived', onAd, { once: true });
+              device.watchAdvertisements({ signal: ac.signal }).catch(() => {
+                clearTimeout(timer);
+                resolve(false);
+              });
+            });
+          }
+          return false;
+        }
+      }
+
+      async function tryAutoReconnectBluetooth(silent = true) {
+        if (btManualDisconnect || !navigator.bluetooth) return false;
+        if (btDevice && btDevice.gatt && btDevice.gatt.connected && btCharacteristic) return true;
+        if (btReconnectInFlight) return btReconnectInFlight;
+
+        btReconnectInFlight = (async () => {
+          try {
+            // 1. Jika objek perangkat masih ada di memori (baru pindah dari aplikasi bank lalu kembali)
+            if (btDevice && btDevice.gatt) {
+              const ok = await tryConnectWithAdFallback(btDevice);
+              if (ok) {
+                if (!silent) showToast(`Terhubung kembali ke ${btDevice.name || 'Printer Bluetooth'}`);
+                return true;
+              }
+            }
+
+            // 2. Cari perangkat yang sudah pernah diizinkan lewat Web Bluetooth getDevices()
+            if (typeof navigator.bluetooth.getDevices === 'function') {
+              const devices = await navigator.bluetooth.getDevices();
+              if (devices && devices.length > 0) {
+                const saved = getSavedPrinter();
+                let target = null;
+                if (saved) {
+                  target = devices.find((d) => (saved.id && d.id === saved.id) || (saved.name && d.name === saved.name));
+                }
+                if (!target) target = devices[0];
+                if (target) {
+                  const ok = await tryConnectWithAdFallback(target);
+                  if (ok) {
+                    if (!silent) showToast(`Terhubung otomatis ke ${target.name || 'Printer Bluetooth'}`);
+                    return true;
+                  }
+                }
+              }
+            }
+          } catch (e) {}
+          updateBtUI();
+          return false;
+        })();
+
+        try {
+          return await btReconnectInFlight;
+        } finally {
+          btReconnectInFlight = null;
         }
       }
 
@@ -3042,35 +3188,17 @@
           showToast('Browser ini belum mendukung Web Bluetooth');
           return false;
         }
+        btManualDisconnect = false;
+        // Coba sambung ulang otomatis dulu sebelum membuka daftar perangkat
+        const autoOk = await tryAutoReconnectBluetooth(false);
+        if (autoOk) return true;
+
         try {
           const device = await navigator.bluetooth.requestDevice({
             acceptAllDevices: true,
             optionalServices: BT_OPTIONAL_SERVICES
           });
-          device.addEventListener('gattserverdisconnected', () => {
-            btCharacteristic = null;
-            updateBtUI();
-            showToast('Printer Bluetooth terputus');
-          });
-          const server = await device.gatt.connect();
-          const services = await server.getPrimaryServices();
-          let foundChar = null;
-          for (const svc of services) {
-            const chars = await svc.getCharacteristics();
-            for (const ch of chars) {
-              if (ch.properties.write || ch.properties.writeWithoutResponse) {
-                foundChar = ch;
-                break;
-              }
-            }
-            if (foundChar) break;
-          }
-          if (!foundChar) {
-            throw new Error('Karakteristik cetak tidak ditemukan pada perangkat ini.');
-          }
-          btDevice = device;
-          btCharacteristic = foundChar;
-          updateBtUI();
+          await attachGattAndCharacteristic(device);
           showToast(`Terhubung ke ${device.name || 'Printer Bluetooth'}`);
           return true;
         } catch (err) {
@@ -3083,8 +3211,11 @@
 
       async function sendBytesToPrinter(bytes) {
         if (!btCharacteristic || !btDevice || !btDevice.gatt.connected) {
-          const ok = await connectBluetoothPrinter();
-          if (!ok) return false;
+          const autoOk = await tryAutoReconnectBluetooth(true);
+          if (!autoOk) {
+            const ok = await connectBluetoothPrinter();
+            if (!ok) return false;
+          }
         }
         const chunkSize = 20;
         for (let i = 0; i < bytes.length; i += chunkSize) {
@@ -3789,11 +3920,13 @@
       document.getElementById('connectBtBtn').addEventListener('click', connectBluetoothPrinter);
 
       document.getElementById('disconnectBtBtn').addEventListener('click', () => {
+        btManualDisconnect = true;
         if (btDevice && btDevice.gatt && btDevice.gatt.connected) {
           btDevice.gatt.disconnect();
         }
         btDevice = null;
         btCharacteristic = null;
+        saveLastPrinter(null);
         updateBtUI();
         showToast('Printer Bluetooth diputuskan');
       });
@@ -4292,6 +4425,15 @@
       }
 
       renderAll();
+      tryAutoReconnectBluetooth(true);
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          tryAutoReconnectBluetooth(true);
+        }
+      });
+      window.addEventListener('focus', () => { tryAutoReconnectBluetooth(true); });
+      window.addEventListener('pageshow', () => { tryAutoReconnectBluetooth(true); });
       checkIncomingSharedFile();
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') {
