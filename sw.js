@@ -1,4 +1,4 @@
-const CACHE_NAME = 'buku-mini-atm-v7';
+const CACHE_NAME = 'buku-mini-atm-v9';
 const SHARE_CACHE = 'buku-mini-atm-shared-v1';
 const ASSETS = [
   './',

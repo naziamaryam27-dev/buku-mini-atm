@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "Buku Mini ATM - Pembukuan Agen",
-  "short_name": "Buku Mini ATM",
+  "name": "Mini ATM NAZIA",
+  "short_name": "Mini ATM NAZIA",
   "description": "Aplikasi pembukuan agen mini ATM dengan laba murni biaya admin, multi-akun bank, cetak struk thermal Bluetooth ala TRFBT, dan backup email.",
   "start_url": "./",
   "scope": "./",
@@ -9,8 +9,8 @@
   "orientation": "portrait",
   "lang": "id",
   "dir": "ltr",
-  "background_color": "#f1f5f9",
-  "theme_color": "#0f766e",
+  "background_color": "#f3f6fa",
+  "theme_color": "#06373a",
   "categories": [
     "finance",
     "business"
