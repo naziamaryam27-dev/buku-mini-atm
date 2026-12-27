@@ -1484,15 +1484,6 @@
           </div>
         </div>
 
-        <div class="field">
-          <label for="printModeSelect">Mode Cetak Utama (Anti Putus di HP)</label>
-          <select id="printModeSelect">
-            <option value="bt">Web Bluetooth Langsung (Tanpa Aplikasi Tambahan)</option>
-            <option value="rawbt">RawBT Otomatis (1 Klik Anti Putus — Rekomendasi Android)</option>
-          </select>
-          <p class="helper-text" id="printModeHint">Jika Web Bluetooth sering putus saat keluar aplikasi, pilih <strong>RawBT Otomatis</strong> (pasang aplikasi RawBT di Play Store &amp; pilih RPP02N sekali di RawBT).</p>
-        </div>
-
 
 
         <div class="two-col">
@@ -1666,7 +1657,7 @@
         <button type="button" class="btn-primary" id="printViaBtBtn">Cetak via Printer Bluetooth (ESC/POS)</button>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
           <button type="button" class="btn-secondary" id="downloadReceiptPngBtn">Unduh Gambar (WA)</button>
-          <button type="button" class="btn-secondary" id="printViaBrowserBtn">Cetak Sistem / RawBT</button>
+          <button type="button" class="btn-secondary" id="printViaBrowserBtn">Cetak Sistem HP</button>
         </div>
         <button type="button" class="btn-secondary" id="copyReceiptBtn" style="width:100%">Salin Teks Struk</button>
       </div>
@@ -1897,7 +1888,7 @@
       <ol class="step-list">
         <li><strong>Android (Chrome):</strong> Buka aplikasi ini di Chrome, ketuk ikon <strong>titik tiga (⋮)</strong> di kanan atas, lalu pilih <strong>Tambahkan ke layar utama</strong> / <strong>Instal aplikasi</strong>.</li>
         <li><strong>Scan Struk Ala TRFBT:</strong> Ketuk <strong>Pilih Screenshot</strong> untuk membaca bukti transfer m-Banking/e-wallet otomatis, cek nominal &amp; admin, lalu cetak via Bluetooth atau unduh gambar PNG.</li>
-        <li><strong>Printer Bluetooth Thermal:</strong> Ketuk <strong>Printer BT</strong> di kanan atas untuk menghubungkan printer 58mm/80mm (Eppos, Panda, VSC, GOOJPRT, RPP02N), atau pakai <strong>Cetak Sistem / RawBT</strong>.</li>
+        <li><strong>Printer Bluetooth Thermal:</strong> Ketuk <strong>Printer BT</strong> di kanan atas untuk menghubungkan printer 58mm/80mm (Eppos, Panda, VSC, GOOJPRT, RPP02N), atau pakai <strong>Cetak Sistem HP</strong>.</li>
       </ol>
 
       <button type="button" class="btn-secondary" id="downloadAppHtmlBtn" style="width:100%">Unduh File Aplikasi (buku_mini_atm.html)</button>
@@ -1936,8 +1927,7 @@
           footer: 'Terima kasih telah bertransaksi',
           paperWidth: 32,
           showAdmin: true,
-          storeFontSize: 'normal',
-          printMode: 'bt'
+          storeFontSize: 'normal'
         },
         backupEmail: '',
         transactions: []
@@ -3053,23 +3043,6 @@
         const notice = document.getElementById('receiptBtNotice');
 
         dot.classList.toggle('connected', connected);
-        const isRawBt = state.receipt && state.receipt.printMode === 'rawbt';
-        const printBtn = document.getElementById('printViaBtBtn');
-        if (printBtn) {
-          printBtn.textContent = isRawBt
-            ? 'Cetak Langsung via RawBT (1 Klik Otomatis)'
-            : 'Cetak via Printer Bluetooth (ESC/POS)';
-        }
-        if (isRawBt) {
-          dot.classList.add('connected');
-          label.textContent = 'RawBT Aktif';
-          statusBadge.textContent = 'RawBT Otomatis';
-          statusBadge.className = 'badge badge-success';
-          nameText.textContent = 'RawBT Print Service (Anti Putus)';
-          discBtn.style.display = 'none';
-          notice.textContent = 'Mode RawBT Otomatis aktif. Ketuk tombol cetak untuk langsung print ke RPP02N tanpa hubungkan ulang Bluetooth.';
-          return;
-        }
         if (connected) {
           const devName = btDevice.name || 'Printer Bluetooth';
           label.textContent = devName.slice(0, 12);
@@ -3080,14 +3053,14 @@
           notice.textContent = `Terhubung ke ${devName}. Siap cetak langsung.`;
         } else {
           label.textContent = saved ? saved.name.slice(0, 10) : 'Printer BT';
-          statusBadge.textContent = saved ? 'Sambung Ulang Otomatis' : 'Belum Terhubung';
+          statusBadge.textContent = saved ? 'Siap Sambung Ulang' : 'Belum Terhubung';
           statusBadge.className = saved ? 'badge badge-auto' : 'badge badge-manual';
           nameText.textContent = saved ? `${saved.name} (tersimpan)` : 'Printer belum dipilih';
           discBtn.style.display = 'none';
           if (!navigator.bluetooth) {
-            notice.textContent = 'Web Bluetooth tidak tersedia di browser ini. Gunakan Chrome Android/PC (HTTPS), atau klik Unduh Gambar / Cetak Sistem / RawBT.';
+            notice.textContent = 'Web Bluetooth tidak tersedia di browser ini. Gunakan Chrome Android/PC (HTTPS).';
           } else if (saved) {
-            notice.textContent = `Printer terakhir (${saved.name}) tersimpan. Aplikasi akan mencoba menghubungkan ulang otomatis saat cetak.`;
+            notice.textContent = `Printer terakhir (${saved.name}) tersimpan. Saat cetak ditekan, aplikasi otomatis menyambung ulang.`;
           } else {
             notice.textContent = 'Klik tombol cetak Bluetooth untuk memilih & menghubungkan printer thermal 58mm/80mm.';
           }
@@ -3102,7 +3075,7 @@
             btCharacteristic = null;
             updateBtUI();
             if (!btManualDisconnect && document.visibilityState === 'visible') {
-              setTimeout(() => { tryAutoReconnectBluetooth(true); }, 1600);
+              setTimeout(() => { tryAutoReconnectBluetooth(true); }, 1500);
             }
           });
         }
@@ -3140,7 +3113,7 @@
               const timer = setTimeout(() => {
                 ac.abort();
                 resolve(false);
-              }, 3500);
+              }, 5000);
               const onAd = async () => {
                 clearTimeout(timer);
                 ac.abort();
@@ -3170,7 +3143,7 @@
 
         btReconnectInFlight = (async () => {
           try {
-            // 1. Jika objek perangkat masih ada di memori (baru pindah dari aplikasi bank lalu kembali)
+            // 1. Jika objek perangkat masih ada di memori
             if (btDevice && btDevice.gatt) {
               const ok = await tryConnectWithAdFallback(btDevice);
               if (ok) {
@@ -3179,7 +3152,7 @@
               }
             }
 
-            // 2. Cari perangkat yang sudah pernah diizinkan lewat Web Bluetooth getDevices()
+            // 2. Cari perangkat yang sudah pernah diizinkan lewat navigator.bluetooth.getDevices()
             if (typeof navigator.bluetooth.getDevices === 'function') {
               const devices = await navigator.bluetooth.getDevices();
               if (devices && devices.length > 0) {
@@ -3210,21 +3183,40 @@
         }
       }
 
-      async function connectBluetoothPrinter() {
+      async function connectBluetoothPrinter(forcePickAny = false) {
         if (!navigator.bluetooth) {
           showToast('Browser ini belum mendukung Web Bluetooth');
           return false;
         }
         btManualDisconnect = false;
-        // Coba sambung ulang otomatis dulu sebelum membuka daftar perangkat
-        const autoOk = await tryAutoReconnectBluetooth(false);
-        if (autoOk) return true;
+        if (!forcePickAny) {
+          const autoOk = await tryAutoReconnectBluetooth(false);
+          if (autoOk) return true;
+        }
 
+        const saved = getSavedPrinter();
         try {
-          const device = await navigator.bluetooth.requestDevice({
-            acceptAllDevices: true,
-            optionalServices: BT_OPTIONAL_SERVICES
-          });
+          let device = null;
+          if (!forcePickAny && saved && saved.name && saved.name !== 'Printer Bluetooth') {
+            try {
+              // Filter langsung ke nama printer terakhir (misal RPP02N) agar langsung muncul paling atas
+              device = await navigator.bluetooth.requestDevice({
+                filters: [{ name: saved.name }],
+                optionalServices: BT_OPTIONAL_SERVICES
+              });
+            } catch (filterErr) {
+              if (filterErr && filterErr.name === 'NotFoundError') return false;
+              device = await navigator.bluetooth.requestDevice({
+                acceptAllDevices: true,
+                optionalServices: BT_OPTIONAL_SERVICES
+              });
+            }
+          } else {
+            device = await navigator.bluetooth.requestDevice({
+              acceptAllDevices: true,
+              optionalServices: BT_OPTIONAL_SERVICES
+            });
+          }
           await attachGattAndCharacteristic(device);
           showToast(`Terhubung ke ${device.name || 'Printer Bluetooth'}`);
           return true;
@@ -3236,30 +3228,11 @@
         }
       }
 
-      function bytesToBase64(uint8) {
-        let bin = '';
-        const chunk = 0x8000;
-        for (let i = 0; i < uint8.length; i += chunk) {
-          bin += String.fromCharCode.apply(null, uint8.subarray(i, i + chunk));
-        }
-        return btoa(bin);
-      }
-
-      function sendBytesToRawBt(bytes) {
-        const b64 = bytesToBase64(bytes);
-        const intentUrl = `intent:base64,${b64}#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;`;
-        window.location.href = intentUrl;
-        return true;
-      }
-
       async function sendBytesToPrinter(bytes) {
-        if (state.receipt.printMode === 'rawbt') {
-          return sendBytesToRawBt(bytes);
-        }
         if (!btCharacteristic || !btDevice || !btDevice.gatt.connected) {
           const autoOk = await tryAutoReconnectBluetooth(true);
           if (!autoOk) {
-            const ok = await connectBluetoothPrinter();
+            const ok = await connectBluetoothPrinter(false);
             if (!ok) return false;
           }
         }
@@ -3533,8 +3506,6 @@
         document.getElementById('paperWidthSelect').value = String(cfg.paperWidth || 32);
         document.getElementById('storeFontSizeSelect').value = cfg.storeFontSize || 'normal';
         document.getElementById('showAdminOnReceipt').checked = Boolean(cfg.showAdmin);
-        const pmSel = document.getElementById('printModeSelect');
-        if (pmSel) pmSel.value = cfg.printMode === 'rawbt' ? 'rawbt' : 'bt';
       }
 
       function renderRulesUI() {
@@ -3965,7 +3936,7 @@
       document.getElementById('historyTxList').addEventListener('click', handleTxListClick);
 
       // Bluetooth & Receipt Settings Actions
-      document.getElementById('connectBtBtn').addEventListener('click', connectBluetoothPrinter);
+      document.getElementById('connectBtBtn').addEventListener('click', () => connectBluetoothPrinter(true));
 
       document.getElementById('disconnectBtBtn').addEventListener('click', () => {
         btManualDisconnect = true;
@@ -4004,22 +3975,9 @@
         state.receipt.paperWidth = Number(document.getElementById('paperWidthSelect').value) === 48 ? 48 : 32;
         state.receipt.showAdmin = document.getElementById('showAdminOnReceipt').checked;
         state.receipt.storeFontSize = document.getElementById('storeFontSizeSelect').value || 'normal';
-        const pmSel = document.getElementById('printModeSelect');
-        state.receipt.printMode = (pmSel && pmSel.value === 'rawbt') ? 'rawbt' : 'bt';
-        updateBtUI();
         saveState();
         showToast('Pengaturan struk disimpan');
       });
-
-      const printModeSelEl = document.getElementById('printModeSelect');
-      if (printModeSelEl) {
-        printModeSelEl.addEventListener('change', (e) => {
-          state.receipt.printMode = e.target.value === 'rawbt' ? 'rawbt' : 'bt';
-          saveState();
-          updateBtUI();
-          showToast(state.receipt.printMode === 'rawbt' ? 'Mode RawBT Otomatis (Anti Putus) diaktifkan' : 'Mode Web Bluetooth Langsung diaktifkan');
-        });
-      }
 
       // Receipt Modal Actions
       document.getElementById('closeReceiptModal').addEventListener('click', () => {
@@ -4032,7 +3990,7 @@
           const bytes = await buildEscPosBytes(activeReceiptTx);
           const sent = await sendBytesToPrinter(bytes);
           if (sent) {
-            showToast(state.receipt.printMode === 'rawbt' ? 'Struk dikirim langsung ke RawBT' : 'Struk berhasil dikirim ke printer Bluetooth');
+            showToast('Struk berhasil dikirim ke printer Bluetooth');
           }
         } catch (err) {
           showToast('Gagal mencetak ke printer Bluetooth');
@@ -4495,7 +4453,7 @@
       });
       window.addEventListener('focus', () => { tryAutoReconnectBluetooth(true); });
       window.addEventListener('pageshow', () => { tryAutoReconnectBluetooth(true); });
-      document.addEventListener('pointerdown', () => { if (state.receipt.printMode !== 'rawbt') tryAutoReconnectBluetooth(true); }, { once: true });
+      document.addEventListener('pointerdown', () => { tryAutoReconnectBluetooth(true); }, { once: true });
       checkIncomingSharedFile();
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') {
