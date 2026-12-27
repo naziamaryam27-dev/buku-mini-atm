@@ -1025,7 +1025,7 @@
 
     /* Receipt Paper Preview */
     .receipt-paper {
-      background: #fffdf7;
+      background: #ffffff;
       border: 1px dashed #cbd5e1;
       border-radius: 10px;
       padding: 14px 12px;
@@ -2817,103 +2817,113 @@
         return 'tf';
       }
 
+      function getTerminalId() {
+        if (!state.receipt.tid) {
+          state.receipt.tid = Math.random().toString(16).slice(2, 8).toUpperCase().padEnd(6, 'A');
+          saveState();
+        }
+        return String(state.receipt.tid).toUpperCase();
+      }
+
+      function kvLine(label, value, labelWidth) {
+        const lw = labelWidth || 12;
+        const lbl = String(label || '').toUpperCase().padEnd(lw, ' ');
+        return `${lbl}: ${String(value || '').toUpperCase()}`;
+      }
+
+      function fmtRpUpper(n) {
+        return 'RP ' + fmtNum(n);
+      }
+
+      function getReceiptStructured(tx) {
+        const cfg = state.receipt;
+        const total = (Number(tx.nominal) || 0) + (Number(tx.admin) || 0);
+        const refDisplay = String(tx.refNo || String(tx.id || '').slice(-10)).toUpperCase();
+        const kind = getTxReceiptKind(tx);
+        const storeName = String(cfg.storeName || 'AGEN MINI ATM').toUpperCase();
+        const storePhone = String(cfg.storePhone || '').toUpperCase();
+        const footer = String(cfg.footer || 'TERIMA KASIH').toUpperCase();
+        const tid = getTerminalId();
+
+        let title = 'BUKTI TRANSAKSI';
+        const rows = [];
+
+        if (kind === 'pln_token') {
+          title = 'STRUK TOKEN LISTRIK';
+          rows.push({ k: 'TRANSAKSI', v: 'TOKEN LISTRIK PLN' });
+          if (tx.destNumber) rows.push({ k: 'NO METER/ID', v: tx.destNumber });
+          if (tx.recipient) rows.push({ k: 'PELANGGAN', v: tx.recipient });
+          if (tx.plnTarif) rows.push({ k: 'TARIF/DAYA', v: tx.plnTarif });
+          if (tx.plnKwh) rows.push({ k: 'JML KWH', v: tx.plnKwh });
+          rows.push({ k: 'JUMLAH', v: fmtRpUpper(tx.nominal) });
+          if (cfg.showAdmin) rows.push({ k: 'BIAYA ADMIN', v: fmtRpUpper(tx.admin) });
+          rows.push({ k: 'TOTAL', v: fmtRpUpper(cfg.showAdmin ? total : tx.nominal), bold: true });
+          rows.push({ k: 'STATUS', v: 'SUKSES' });
+        } else if (kind === 'pln_tagihan') {
+          title = 'STRUK LISTRIK BULANAN';
+          rows.push({ k: 'TRANSAKSI', v: 'TAGIHAN LISTRIK' });
+          if (tx.destNumber) rows.push({ k: 'ID PELANGGAN', v: tx.destNumber });
+          if (tx.recipient) rows.push({ k: 'PELANGGAN', v: tx.recipient });
+          if (tx.plnTarif) rows.push({ k: 'TARIF/DAYA', v: tx.plnTarif });
+          if (tx.plnPeriod) rows.push({ k: 'BL/TH', v: tx.plnPeriod });
+          if (tx.plnStand) rows.push({ k: 'STAND METER', v: tx.plnStand });
+          rows.push({ k: 'TAGIHAN PLN', v: fmtRpUpper(tx.nominal) });
+          if (cfg.showAdmin) rows.push({ k: 'BIAYA ADMIN', v: fmtRpUpper(tx.admin) });
+          rows.push({ k: 'TOTAL', v: fmtRpUpper(cfg.showAdmin ? total : tx.nominal), bold: true });
+          rows.push({ k: 'STATUS', v: 'LUNAS' });
+        } else if (kind === 'ppob') {
+          title = 'BUKTI TRANSAKSI';
+          rows.push({ k: 'TRANSAKSI', v: 'PPOB / E-WALLET' });
+          if (tx.destBank) rows.push({ k: 'LAYANAN', v: tx.destBank });
+          if (tx.destNumber) rows.push({ k: 'NO TUJUAN', v: tx.destNumber });
+          if (tx.recipient) rows.push({ k: 'PELANGGAN', v: tx.recipient });
+          if (tx.note) rows.push({ k: 'KETERANGAN', v: tx.note });
+          rows.push({ k: 'JUMLAH', v: fmtRpUpper(tx.nominal) });
+          if (cfg.showAdmin) rows.push({ k: 'BIAYA ADMIN', v: fmtRpUpper(tx.admin) });
+          rows.push({ k: 'TOTAL', v: fmtRpUpper(cfg.showAdmin ? total : tx.nominal), bold: true });
+          rows.push({ k: 'STATUS', v: 'SUKSES' });
+        } else {
+          title = 'BUKTI TRANSAKSI';
+          const trxName = tx.type === 'tarik' ? 'TARIK TUNAI' : tx.type === 'setor' ? 'SETOR TUNAI' : 'TRANSFER BANK';
+          rows.push({ k: 'TRANSAKSI', v: trxName });
+          if (tx.destBank) rows.push({ k: 'BANK TUJUAN', v: tx.destBank });
+          if (tx.destNumber) rows.push({ k: 'NO REKENING', v: tx.destNumber });
+          if (tx.recipient) rows.push({ k: 'PENERIMA', v: tx.recipient });
+          if (tx.note) rows.push({ k: 'KETERANGAN', v: tx.note });
+          rows.push({ k: 'JUMLAH', v: fmtRpUpper(tx.nominal) });
+          if (cfg.showAdmin) rows.push({ k: 'BIAYA ADMIN', v: fmtRpUpper(tx.admin) });
+          rows.push({ k: 'TOTAL', v: fmtRpUpper(cfg.showAdmin ? total : tx.nominal), bold: true });
+          rows.push({ k: 'STATUS', v: 'SUKSES' });
+        }
+
+        const tokenCode = (kind === 'pln_token' && tx.plnToken) ? formatToken20(tx.plnToken) : '';
+        return { storeName, storePhone, title, dateTime: `${tx.date} ${tx.time || ''}`.trim(), tid, refDisplay, rows, tokenCode, footer, kind };
+      }
+
       function buildReceiptLines(tx) {
         const cfg = state.receipt;
         const w = Number(cfg.paperWidth) === 48 ? 48 : 32;
-        const sep = '-'.repeat(w);
-        const dbl = '='.repeat(w);
-        const total = (Number(tx.nominal) || 0) + (Number(tx.admin) || 0);
-        const refDisplay = tx.refNo || String(tx.id || '').slice(-8).toUpperCase();
-        const kind = getTxReceiptKind(tx);
+        const r = getReceiptStructured(tx);
         const lines = [];
 
-        lines.push(centerLine(cfg.storeName || 'AGEN MINI ATM', w));
-        if (cfg.storePhone) lines.push(centerLine(cfg.storePhone, w));
-        lines.push(dbl);
-
-        if (kind === 'pln_token') {
-          lines.push(centerLine('STRUK TOKEN LISTRIK PLN', w));
-          lines.push(sep);
-          lines.push(padLine('Tanggal', `${tx.date} ${tx.time || ''}`, w));
-          if (refDisplay.length > w - 9) { lines.push('No. Ref :'); lines.push(refDisplay); } else { lines.push(padLine('No. Ref', refDisplay, w)); }
-          if (tx.destNumber) lines.push(padLine('No.Meter/ID', tx.destNumber.slice(0, w - 12), w));
-          if (tx.recipient) lines.push(padLine('Nama', tx.recipient.slice(0, w - 6), w));
-          if (tx.plnTarif) lines.push(padLine('Tarif/Daya', tx.plnTarif.slice(0, w - 12), w));
-          if (tx.plnKwh) lines.push(padLine('Jml kWh', tx.plnKwh.slice(0, w - 9), w));
-          lines.push(sep);
-          lines.push(padLine('Nominal Token', fmtRp(tx.nominal), w));
-          if (cfg.showAdmin) lines.push(padLine('Biaya Admin', fmtRp(tx.admin), w));
-          lines.push(dbl);
-          lines.push(padLine('TOTAL BAYAR', fmtRp(cfg.showAdmin ? total : tx.nominal), w));
-          lines.push(dbl);
-          if (tx.plnToken) {
-            lines.push(centerLine('STROOM / TOKEN', w));
-            lines.push(centerLine(formatToken20(tx.plnToken), w));
-            lines.push(dbl);
-          }
-          if (tx.note) lines.push(padLine('Ket.', tx.note.slice(0, w - 6), w));
-          lines.push(centerLine('TRANSAKSI BERHASIL', w));
-        } else if (kind === 'pln_tagihan') {
-          lines.push(centerLine('STRUK TAGIHAN LISTRIK PLN', w));
-          lines.push(sep);
-          lines.push(padLine('Tanggal', `${tx.date} ${tx.time || ''}`, w));
-          if (refDisplay.length > w - 9) { lines.push('No. Ref :'); lines.push(refDisplay); } else { lines.push(padLine('No. Ref', refDisplay, w)); }
-          if (tx.destNumber) lines.push(padLine('ID Pel', tx.destNumber.slice(0, w - 8), w));
-          if (tx.recipient) lines.push(padLine('Nama', tx.recipient.slice(0, w - 6), w));
-          if (tx.plnTarif) lines.push(padLine('Tarif/Daya', tx.plnTarif.slice(0, w - 12), w));
-          if (tx.plnPeriod) lines.push(padLine('BL/TH', tx.plnPeriod.slice(0, w - 7), w));
-          if (tx.plnStand) lines.push(padLine('Stand Meter', tx.plnStand.slice(0, w - 13), w));
-          lines.push(sep);
-          lines.push(padLine('Tagihan PLN', fmtRp(tx.nominal), w));
-          if (cfg.showAdmin) lines.push(padLine('Biaya Admin', fmtRp(tx.admin), w));
-          lines.push(dbl);
-          lines.push(padLine('TOTAL BAYAR', fmtRp(cfg.showAdmin ? total : tx.nominal), w));
-          lines.push(dbl);
-          if (tx.note) lines.push(padLine('Ket.', tx.note.slice(0, w - 6), w));
-          lines.push(centerLine('LUNAS / BERHASIL', w));
-        } else if (kind === 'ppob') {
-          lines.push(centerLine('STRUK PPOB / E-WALLET', w));
-          lines.push(sep);
-          lines.push(padLine('Tanggal', `${tx.date} ${tx.time || ''}`, w));
-          lines.push(padLine('SN / Ref', refDisplay.slice(0, w - 10), w));
-          if (tx.destBank) lines.push(padLine('Layanan', tx.destBank.slice(0, w - 9), w));
-          if (tx.destNumber) lines.push(padLine('No. Tujuan', tx.destNumber.slice(0, w - 12), w));
-          if (tx.recipient) lines.push(padLine('Pelanggan', tx.recipient.slice(0, w - 11), w));
-          if (tx.note) lines.push(padLine('Ket.', tx.note.slice(0, w - 6), w));
-          lines.push(sep);
-          lines.push(padLine('Nominal', fmtRp(tx.nominal), w));
-          if (cfg.showAdmin) lines.push(padLine('Biaya Admin', fmtRp(tx.admin), w));
-          lines.push(dbl);
-          lines.push(padLine('TOTAL BAYAR', fmtRp(cfg.showAdmin ? total : tx.nominal), w));
-          lines.push(dbl);
-          lines.push(centerLine('TRANSAKSI BERHASIL', w));
-        } else {
-          const headerTitle = tx.type === 'tarik' ? 'STRUK TARIK TUNAI' : tx.type === 'setor' ? 'STRUK SETOR TUNAI' : 'STRUK BUKTI TRANSFER';
-          lines.push(centerLine(headerTitle, w));
-          lines.push(sep);
-          lines.push(padLine('Tanggal', `${tx.date} ${tx.time || ''}`, w));
-          if (refDisplay.length > w - 9) { lines.push('No. Ref :'); lines.push(refDisplay); } else { lines.push(padLine('No. Ref', refDisplay, w)); }
-          lines.push(padLine('Jenis', TYPE_LABELS[tx.type] || tx.type, w));
-          if (tx.bankAccountId) {
-            lines.push(padLine('Sumber', getAccountName(tx.bankAccountId).slice(0, w - 8), w));
-          }
-          if (tx.destBank || tx.recipient || tx.destNumber) {
-            lines.push(sep);
-            if (tx.destBank) lines.push(padLine('Bank Tujuan', tx.destBank.slice(0, w - 13), w));
-            if (tx.recipient) lines.push(padLine('Penerima', tx.recipient.slice(0, w - 10), w));
-            if (tx.destNumber) lines.push(padLine('No. Rek', tx.destNumber.slice(0, w - 9), w));
-          }
-          if (tx.note) lines.push(padLine('Ket.', tx.note.slice(0, w - 6), w));
-          lines.push(sep);
-          lines.push(padLine('Nominal', fmtRp(tx.nominal), w));
-          if (cfg.showAdmin) lines.push(padLine('Biaya Admin', fmtRp(tx.admin), w));
-          lines.push(dbl);
-          lines.push(padLine('TOTAL BAYAR', fmtRp(cfg.showAdmin ? total : tx.nominal), w));
-          lines.push(dbl);
-          lines.push(centerLine('TRANSAKSI BERHASIL', w));
+        lines.push(centerLine(r.storeName, w));
+        if (r.storePhone) lines.push(centerLine(r.storePhone, w));
+        lines.push('');
+        lines.push(centerLine(r.title, w));
+        lines.push(r.dateTime);
+        lines.push(kvLine('TID TERMINAL', r.tid, 12));
+        lines.push(kvLine(r.kind === 'ppob' ? 'NO SN / REF' : 'NO REF', r.refDisplay, 12));
+        lines.push('');
+        r.rows.forEach((row) => {
+          lines.push(kvLine(row.k, row.v, 12));
+        });
+        if (r.tokenCode) {
+          lines.push('');
+          lines.push(centerLine('STROOM / TOKEN', w));
+          lines.push(centerLine(r.tokenCode, w));
         }
-
-        if (cfg.footer) lines.push(centerLine(cfg.footer, w));
+        lines.push('');
+        lines.push(centerLine(r.footer, w));
         return lines.join('\n');
       }
 
@@ -2979,11 +2989,7 @@
         const w = Number(cfg.paperWidth) === 48 ? 48 : 32;
         const maxPaperDots = w === 48 ? 512 : 360;
         const logoPct = Math.max(20, Math.min(100, Number(cfg.logoSize) || 40));
-        const sep = '-'.repeat(w) + '\n';
-        const dbl = '='.repeat(w) + '\n';
-        const total = (Number(tx.nominal) || 0) + (Number(tx.admin) || 0);
-        const refDisplay = tx.refNo || String(tx.id || '').slice(-8).toUpperCase();
-        const kind = getTxReceiptKind(tx);
+        const r = getReceiptStructured(tx);
         const enc = new TextEncoder();
         const chunks = [];
 
@@ -2991,7 +2997,7 @@
         const pushText = (str) => chunks.push(enc.encode(str));
 
         pushBytes(0x1b, 0x40);
-        pushBytes(0x1b, 0x61, 0x01);
+        pushBytes(0x1b, 0x61, 0x01); // Center
 
         if (cfg.showLogo !== false && cfg.logoDataUrl) {
           const targetDots = Math.round((maxPaperDots * logoPct) / 100);
@@ -3005,78 +3011,42 @@
         const fontByte = cfg.storeFontSize === 'xlarge' ? 0x11 : (cfg.storeFontSize === 'large' ? 0x01 : 0x00);
         pushBytes(0x1d, 0x21, fontByte);
         pushBytes(0x1b, 0x45, 0x01);
-        pushText((cfg.storeName || 'AGEN MINI ATM') + '\n');
+        pushText(r.storeName + '\n');
         pushBytes(0x1d, 0x21, 0x00);
         pushBytes(0x1b, 0x45, 0x00);
-        if (cfg.storePhone) pushText(cfg.storePhone + '\n');
-        pushText(dbl);
+        if (r.storePhone) pushText(r.storePhone + '\n');
+        pushText('\n');
 
-        const titleMap = {
-          pln_token: 'STRUK TOKEN LISTRIK PLN',
-          pln_tagihan: 'STRUK TAGIHAN LISTRIK PLN',
-          ppob: 'STRUK PPOB / E-WALLET',
-          tf: tx.type === 'tarik' ? 'STRUK TARIK TUNAI' : tx.type === 'setor' ? 'STRUK SETOR TUNAI' : 'STRUK BUKTI TRANSFER'
-        };
         pushBytes(0x1b, 0x45, 0x01);
-        pushText((titleMap[kind] || 'BUKTI TRANSAKSI') + '\n');
+        pushText(r.title + '\n');
         pushBytes(0x1b, 0x45, 0x00);
-        pushBytes(0x1b, 0x61, 0x00);
-        pushText(sep);
 
-        pushText(padLine('Tanggal', `${tx.date} ${tx.time || ''}`, w) + '\n');
-        const refLbl = kind === 'ppob' ? 'SN / Ref' : 'No. Ref'; if (refDisplay.length > w - 10) { pushText(refLbl + ':\n' + refDisplay + '\n'); } else { pushText(padLine(refLbl, refDisplay, w) + '\n'); }
+        pushBytes(0x1b, 0x61, 0x00); // Left
+        pushText(r.dateTime + '\n');
+        pushText(kvLine('TID TERMINAL', r.tid, 12) + '\n');
+        pushText(kvLine(r.kind === 'ppob' ? 'NO SN / REF' : 'NO REF', r.refDisplay, 12) + '\n');
+        pushText('\n');
 
-        if (kind === 'pln_token') {
-          if (tx.destNumber) pushText(padLine('No.Meter/ID', tx.destNumber.slice(0, w - 12), w) + '\n');
-          if (tx.recipient) pushText(padLine('Nama', tx.recipient.slice(0, w - 6), w) + '\n');
-          if (tx.plnTarif) pushText(padLine('Tarif/Daya', tx.plnTarif.slice(0, w - 12), w) + '\n');
-          if (tx.plnKwh) pushText(padLine('Jml kWh', tx.plnKwh.slice(0, w - 9), w) + '\n');
-        } else if (kind === 'pln_tagihan') {
-          if (tx.destNumber) pushText(padLine('ID Pel', tx.destNumber.slice(0, w - 8), w) + '\n');
-          if (tx.recipient) pushText(padLine('Nama', tx.recipient.slice(0, w - 6), w) + '\n');
-          if (tx.plnTarif) pushText(padLine('Tarif/Daya', tx.plnTarif.slice(0, w - 12), w) + '\n');
-          if (tx.plnPeriod) pushText(padLine('BL/TH', tx.plnPeriod.slice(0, w - 7), w) + '\n');
-          if (tx.plnStand) pushText(padLine('Stand Meter', tx.plnStand.slice(0, w - 13), w) + '\n');
-        } else if (kind === 'ppob') {
-          if (tx.destBank) pushText(padLine('Layanan', tx.destBank.slice(0, w - 9), w) + '\n');
-          if (tx.destNumber) pushText(padLine('No. Tujuan', tx.destNumber.slice(0, w - 12), w) + '\n');
-          if (tx.recipient) pushText(padLine('Pelanggan', tx.recipient.slice(0, w - 11), w) + '\n');
-        } else {
-          pushText(padLine('Jenis', TYPE_LABELS[tx.type] || tx.type, w) + '\n');
-          if (tx.bankAccountId) pushText(padLine('Sumber', getAccountName(tx.bankAccountId).slice(0, w - 8), w) + '\n');
-          if (tx.destBank || tx.recipient || tx.destNumber) {
-            pushText(sep);
-            if (tx.destBank) pushText(padLine('Bank Tujuan', tx.destBank.slice(0, w - 13), w) + '\n');
-            if (tx.recipient) pushText(padLine('Penerima', tx.recipient.slice(0, w - 10), w) + '\n');
-            if (tx.destNumber) pushText(padLine('No. Rek', tx.destNumber.slice(0, w - 9), w) + '\n');
-          }
-        }
+        r.rows.forEach((row) => {
+          if (row.bold) pushBytes(0x1b, 0x45, 0x01);
+          pushText(kvLine(row.k, row.v, 12) + '\n');
+          if (row.bold) pushBytes(0x1b, 0x45, 0x00);
+        });
 
-        if (tx.note) pushText(padLine('Ket.', tx.note.slice(0, w - 6), w) + '\n');
-        pushText(sep);
-        const nomLabel = kind === 'pln_token' ? 'Nominal Token' : kind === 'pln_tagihan' ? 'Tagihan PLN' : 'Nominal';
-        pushText(padLine(nomLabel, fmtRp(tx.nominal), w) + '\n');
-        if (cfg.showAdmin) pushText(padLine('Biaya Admin', fmtRp(tx.admin), w) + '\n');
-        pushText(dbl);
-        pushBytes(0x1b, 0x45, 0x01);
-        pushText(padLine('TOTAL BAYAR', fmtRp(cfg.showAdmin ? total : tx.nominal), w) + '\n');
-        pushBytes(0x1b, 0x45, 0x00);
-        pushText(dbl);
-
-        if (kind === 'pln_token' && tx.plnToken) {
+        if (r.tokenCode) {
+          pushText('\n');
           pushBytes(0x1b, 0x61, 0x01);
           pushText('STROOM / TOKEN\n');
           pushBytes(0x1d, 0x21, 0x01);
           pushBytes(0x1b, 0x45, 0x01);
-          pushText(formatToken20(tx.plnToken) + '\n');
+          pushText(r.tokenCode + '\n');
           pushBytes(0x1d, 0x21, 0x00);
           pushBytes(0x1b, 0x45, 0x00);
-          pushText(dbl);
         }
 
+        pushText('\n');
         pushBytes(0x1b, 0x61, 0x01);
-        pushText((kind === 'pln_tagihan' ? 'LUNAS / BERHASIL' : 'TRANSAKSI BERHASIL') + '\n');
-        if (cfg.footer) pushText(cfg.footer + '\n');
+        pushText(r.footer + '\n');
         pushText('\n\n\n\n');
 
         const totalLen = chunks.reduce((s, c) => s + c.length, 0);
@@ -3091,17 +3061,35 @@
 
       async function downloadReceiptAsPng(tx) {
         const cfg = state.receipt;
-        const text = buildReceiptLines(tx);
-        const lines = text.split('\n');
+        const r = getReceiptStructured(tx);
         const canvas = document.createElement('canvas');
-        const fontSize = 18;
-        const lineHeight = 26;
-        const padX = 28;
-        const padY = 28;
-        const maxCols = Math.max(...lines.map((l) => l.length), 32);
+        const fontSize = 20;
+        const lineHeight = 32;
+        const padX = 36;
+        const padY = 40;
         const logoPct = Math.max(20, Math.min(100, Number(cfg.logoSize) || 40));
 
-        canvas.width = Math.max(420, Math.round(maxCols * 11.2 + padX * 2));
+        const contentLines = [
+          { type: 'center_bold', text: r.storeName, size: cfg.storeFontSize === 'xlarge' ? 28 : (cfg.storeFontSize === 'large' ? 24 : 22) },
+          ...(r.storePhone ? [{ type: 'center', text: r.storePhone, size: 20 }] : []),
+          { type: 'gap' },
+          { type: 'center_bold', text: r.title, size: 21 },
+          { type: 'left', text: r.dateTime },
+          { type: 'left', text: kvLine('TID TERMINAL', r.tid, 12) },
+          { type: 'left', text: kvLine(r.kind === 'ppob' ? 'NO SN / REF' : 'NO REF', r.refDisplay, 12) },
+          { type: 'gap' },
+          ...r.rows.map((row) => ({ type: row.bold ? 'left_bold' : 'left', text: kvLine(row.k, row.v, 12) })),
+          ...(r.tokenCode ? [
+            { type: 'gap' },
+            { type: 'center', text: 'STROOM / TOKEN', size: 18 },
+            { type: 'center_bold', text: r.tokenCode, size: 22 }
+          ] : []),
+          { type: 'gap' },
+          { type: 'center', text: r.footer, size: 20 }
+        ];
+
+        const maxLen = Math.max(...contentLines.map((l) => (l.text || '').length), 30);
+        canvas.width = Math.max(480, Math.round(maxLen * 12.6 + padX * 2));
 
         let logoImg = null;
         let logoDrawW = 0;
@@ -3116,32 +3104,40 @@
           if (logoImg) {
             logoDrawW = Math.round(((canvas.width - padX * 2) * logoPct) / 100);
             logoDrawH = Math.round((logoImg.height * logoDrawW) / logoImg.width);
-            if (logoDrawH > 150) {
-              logoDrawW = Math.round((logoDrawW * 150) / logoDrawH);
-              logoDrawH = 150;
+            if (logoDrawH > 180) {
+              logoDrawW = Math.round((logoDrawW * 180) / logoDrawH);
+              logoDrawH = 180;
             }
           }
         }
 
-        const logoOffsetY = logoImg ? (logoDrawH + 16) : 0;
-        canvas.height = lines.length * lineHeight + padY * 2 + logoOffsetY;
+        const logoOffsetY = logoImg ? (logoDrawH + 26) : 0;
+        canvas.height = padY * 2 + logoOffsetY + contentLines.length * lineHeight + 16;
 
         const ctx = canvas.getContext('2d');
-        ctx.fillStyle = '#fffdf7';
+        ctx.fillStyle = '#ffffff';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.strokeStyle = '#cbd5e1';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(8, 8, canvas.width - 16, canvas.height - 16);
 
         if (logoImg) {
           const lx = Math.round((canvas.width - logoDrawW) / 2);
           ctx.drawImage(logoImg, lx, padY, logoDrawW, logoDrawH);
         }
 
-        ctx.fillStyle = '#0f172a';
-        ctx.font = `600 ${fontSize}px "Courier New", monospace`;
-        lines.forEach((line, i) => {
-          ctx.fillText(line, padX, padY + logoOffsetY + (i + 1) * lineHeight - 6);
+        ctx.fillStyle = '#000000';
+        let y = padY + logoOffsetY;
+        contentLines.forEach((item) => {
+          y += lineHeight;
+          if (item.type === 'gap') return;
+          const sz = item.size || fontSize;
+          const weight = (item.type === 'center_bold' || item.type === 'left_bold') ? '700' : '500';
+          ctx.font = `${weight} ${sz}px "Courier New", monospace`;
+          if (item.type === 'center' || item.type === 'center_bold') {
+            ctx.textAlign = 'center';
+            ctx.fillText(item.text, canvas.width / 2, y);
+          } else {
+            ctx.textAlign = 'left';
+            ctx.fillText(item.text, padX, y);
+          }
         });
 
         const url = canvas.toDataURL('image/png');
