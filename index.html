@@ -205,7 +205,7 @@
     }
     .hero-metrics {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(2, 1fr);
       gap: 8px;
       position: relative;
       z-index: 1;
@@ -214,35 +214,45 @@
       background: rgba(255, 255, 255, 0.11);
       border: 1px solid rgba(255, 255, 255, 0.16);
       border-radius: 14px;
-      padding: 10px 11px;
+      padding: 10px 12px;
       backdrop-filter: blur(6px);
       min-width: 0;
     }
+    .hero-metric-box:nth-child(3) {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 4px 10px;
+      background: rgba(255, 255, 255, 0.15);
+    }
+    .hero-metric-box:nth-child(3) .hero-metric-val {
+      font-size: 16.5px;
+      margin-top: 0;
+    }
+    .hero-metric-box:nth-child(3) .hero-metric-sub {
+      width: 100%;
+      margin-top: 0;
+    }
     .hero-metric-label {
-      font-size: 10.5px;
+      font-size: 11px;
       font-weight: 600;
-      color: rgba(255, 255, 255, 0.78);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      color: rgba(255, 255, 255, 0.8);
     }
     .hero-metric-val {
-      font-size: 14.5px;
+      font-size: clamp(13.5px, 3.8vw, 16px);
       font-weight: 800;
       color: #ffffff;
       margin-top: 3px;
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
     }
     .hero-metric-sub {
-      font-size: 10.5px;
-      color: rgba(255, 255, 255, 0.72);
-      margin-top: 2px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.76);
+      margin-top: 3px;
+      line-height: 1.3;
       font-variant-numeric: tabular-nums;
     }
     .hero-metric-val.negative { color: #fecaca; }
@@ -1117,6 +1127,9 @@
     @media (min-width: 720px) {
       body { padding-bottom: 28px; }
       .hero-profit { font-size: 34px; }
+      .hero-metrics { grid-template-columns: repeat(3, 1fr); }
+      .hero-metric-box:nth-child(3) { grid-column: auto; display: block; }
+      .hero-metric-box:nth-child(3) .hero-metric-val { margin-top: 3px; }
       .hero-metric-val { font-size: 17px; }
       .accounts-grid {
         display: grid;
