@@ -2285,180 +2285,329 @@
         const lines = String(rawText || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
         const full = lines.join('\n');
 
-        // 1. Nominal (prioritaskan angka setelah Rp / IDR)
+        // 0. Deteksi otomatis jika struk PPOB ternyata Tagihan Listrik Bulanan (PLN Pascabayar) atau Token Listrik
+        const isPlnTokenText = /(?:stroom\s*\/\s*token|token\s*listrik|kode\s*token|pln\s*prabayar|jumlah\s*kwh|jml\s*kwh)/i.test(full);
+        const isPlnBillText = /(?:pln\s*pascabayar|tagihan\s*listrik|rp\s*tag\s*pln|stand\s*meter|st\s*meter|bl\s*\/\s*th)/i.test(full);
+        const effectiveKind = (kind === 'ppob' && isPlnBillText) ? 'pln_tagihan'
+          : (kind === 'ppob' && isPlnTokenText) ? 'pln_token'
+          : kind;
+
+        // 1. Nominal (prioritaskan label Nominal / Jumlah Transfer / RP TAG PLN / RP STROOM agar tidak ikut biaya admin bank)
+        const parseRpAmount = (str) => {
+          let s = String(str || '').trim().replace(/,00$/, '').replace(/\.00$/, '');
+          const n = parseInt(s.replace(/[^\d]/g, ''), 10) || 0;
+          return (n >= 1000 && n <= 500000000) ? n : 0;
+        };
         let nominal = 0;
-        const rpMatches = [...full.matchAll(/(?:Rp|IDR)\.?\s*([0-9][0-9.,]{2,})/gi)];
-        const candidates = rpMatches.map((m) => {
-          let s = m[1].replace(/,00$/, '').replace(/\.00$/, '');
-          return parseInt(s.replace(/[^\d]/g, ''), 10) || 0;
-        }).filter((n) => n >= 1000 && n <= 500000000);
-        if (candidates.length > 0) nominal = Math.max(...candidates);
-
-        // 2. Bank / Layanan / E-Wallet
-        const ppobList = ['DANA', 'OVO', 'GOPAY', 'SHOPEEPAY', 'LINKAJA', 'PDAM', 'BPJS', 'TELKOMSEL', 'INDOSAT', 'XL', 'AXIS', 'TRI', 'SMARTFREN', 'INDIHOME', 'FIF', 'ADIRA', 'BAF', 'WOM', 'MULTIFINANCE'];
-        const bankList = ['BRI', 'BCA', 'BNI', 'MANDIRI', 'BSI', 'SEABANK', 'CIMB', 'PERMATA', 'BTN', 'DANAMON', 'JAGO', 'BTPN', 'OCBC', 'MAYBANK', 'NEO', 'BPD', 'JATIM', 'JATENG', 'BJB'];
-        let destBank = '';
-        let destNumber = '';
-        let bankLineIdx = -1;
-
-        // Pola Bank + pemisah + No. Rekening (seperti Bank Jago / SeaBank / DANA: "BRI • 648101034476530")
-        const bankRegexList = (kind === 'ppob' ? ppobList.concat(bankList) : bankList.concat(ppobList));
-        const bankUnion = bankRegexList.join('|');
-        const bankBulletRe = new RegExp(`\\b(${bankUnion})\\b\\s*[•·\\-|.,:\\s]+([0-9*]{6,20})`, 'i');
-
-        for (let i = 0; i < lines.length; i++) {
-          const line = lines[i];
-          if (/pengirim|sumber\s*dana|dari\s*rekening/i.test(line)) continue;
-          const bm = line.match(bankBulletRe);
-          if (bm) {
-            destBank = bm[1].toUpperCase();
-            destNumber = bm[2];
-            bankLineIdx = i;
-            break;
-          }
+        const explicitNomMatch = full.match(/(?:Nominal(?:\s*Transfer)?|Jumlah\s*(?:Transfer|Bayar|Tagihan)?|Nilai\s*Transfer|RP\s*TAG\s*PLN|RP\s*STROOM(?:\s*\/\s*TOKEN)?|Tagihan\s*PLN|Harga\s*Token)\s*[:\-]?\s*\n?\s*(?:Rp|IDR)\.?\s*([0-9][0-9.,]{2,})/i);
+        if (explicitNomMatch) {
+          nominal = parseRpAmount(explicitNomMatch[1]);
+        }
+        if (!nominal) {
+          const rpMatches = [...full.matchAll(/(?:Rp|IDR)\.?\s*([0-9][0-9.,]{2,})/gi)];
+          const candidates = rpMatches.map((m) => parseRpAmount(m[1])).filter(Boolean);
+          if (candidates.length > 0) nominal = Math.max(...candidates);
         }
 
-        if (!destBank) {
-          for (let i = 0; i < lines.length; i++) {
-            const line = lines[i];
-            if (/pengirim|sumber\s*dana|dari\s*rekening/i.test(line)) continue;
-            for (const b of bankRegexList) {
-              const re = new RegExp(`\\b${b}\\b`, 'i');
-              if (re.test(line)) {
-                destBank = b;
-                bankLineIdx = i;
-                break;
-              }
-            }
-            if (destBank) break;
-          }
+        // 2. Khusus Listrik PLN: Ekstrak Token 20 Digit duluan agar tidak tertukar dengan No. Ref / ID Pelanggan
+        let plnToken = '';
+        let plnTokenDigits = '';
+        const tokenLabelMatch = full.match(/(?:Stroom\s*\/\s*Token|No\.?\s*Token|Kode\s*Token|Token\s*Listrik|Token)\s*[:#\-]?\s*\n?\s*(\d{4}[\s-]?\d{4}[\s-]?\d{4}[\s-]?\d{4}[\s-]?\d{4})/i);
+        const tokMatch = tokenLabelMatch || full.match(/\b(\d{4}[\s-]\d{4}[\s-]\d{4}[\s-]\d{4}[\s-]\d{4})\b/) || full.match(/\b(\d{20})\b/);
+        if (tokMatch && (effectiveKind === 'pln_token' || isPlnTokenText || tokenLabelMatch)) {
+          plnTokenDigits = tokMatch[1].replace(/[^\d]/g, '');
+          plnToken = formatToken20(plnTokenDigits);
         }
 
-        // 3. No. Referensi / ID Transaksi (baris sama atau baris bawahnya)
+        let plnTarif = '';
+        const tarifMatch = full.match(/(?:Tarif\s*\/\s*Daya|Segmentasi\s*\/\s*Daya|Daya)?\s*[:\-]?\s*([RBISP]\d[A-Z]?\s*\/\s*\d{3,5}\s*V?A?)/i);
+        if (tarifMatch) plnTarif = tarifMatch[1].replace(/\s+/g, '').toUpperCase();
+
+        let plnKwh = '';
+        const kwhMatch = full.match(/(\d+[.,]\d+)\s*kWh/i) || full.match(/(?:Jml|Jumlah)\s*kWh\s*[:\-]?\s*([\d.,]+)/i);
+        if (kwhMatch) plnKwh = kwhMatch[1] + ' kWh';
+
+        let plnPeriod = '';
+        const perMatch = full.match(/(?:BL\s*\/\s*TH|Bulan\s*\/\s*Tahun|Periode(?:\s*Tagihan)?|Tagihan\s*Bulan|Bulan\s*Tagihan)\s*[:\-]?\s*\n?\s*([A-Za-z0-9\s\/,-]{4,22})/i);
+        if (perMatch) plnPeriod = perMatch[1].trim().split('\n')[0].trim().slice(0, 20);
+
+        let plnStand = '';
+        const standMatch = full.match(/(?:Stand\s*Meter|ST\s*Meter|Stand\s*Awal\s*-\s*Akhir)\s*[:\-]?\s*\n?\s*(\d{5,9}\s*[-\/]\s*\d{5,9})/i) || full.match(/\b(\d{6,8}\s*-\s*\d{6,8})\b/);
+        if (standMatch) plnStand = standMatch[1].trim();
+
+        // 3. No. Referensi / SN / ID Transaksi (baris sama atau baris bawahnya, hindari Token 20 digit)
         let refNo = '';
         const refPatterns = [
-          /(?:Nomor\s*Referensi|No\.?\s*Ref(?:erensi)?|Ref(?:erence)?\s*(?:No|Number)?|RRN)\s*[:#-]?\s*\n?\s*([A-Z0-9\/-]{6,32})/i,
-          /(?:ID\s*Transaksi|Transaction\s*ID|No\.?\s*Transaksi|SN|Serial\s*Number)\s*[:#-]?\s*\n?\s*([A-Z0-9\/-]{6,32})/i
+          /(?:No(?:mor)?\.?\s*(?:Ref(?:erensi)?|Struk|Resi)|Ref(?:erence)?\s*(?:No|Number)?|Journal\s*(?:No|Number)|RRN)\s*[:#\-]?\s*\n?\s*([A-Z0-9\/-]{6,32})/i,
+          /(?:ID\s*Transaksi|Transaction\s*ID|No(?:mor)?\.?\s*(?:Transaksi|Order)|Kode\s*Transaksi|Serial\s*Number|\bSN\b)\s*[:#\-]?\s*\n?\s*([A-Z0-9\/-]{6,32})/i
         ];
         for (const pat of refPatterns) {
           const m = full.match(pat);
-          if (m && m[1] && !/^(berhasil|sukses|gratis|bi-fast|transfer)$/i.test(m[1])) {
-            refNo = m[1].trim();
+          if (m && m[1]) {
+            const val = m[1].trim();
+            if (/^(berhasil|sukses|gratis|bi-fast|transfer|pembelian|pembayaran|pln)$/i.test(val)) continue;
+            if (plnTokenDigits && val.replace(/[^\d]/g, '') === plnTokenDigits) continue;
+            refNo = val;
             break;
           }
         }
 
-        // 4. No. Rekening / No. HP / ID Pelanggan (jangan sampai tertukar dengan No. Ref atau Rekening Pengirim!)
-        if (!destNumber) {
-          if (kind === 'pln_token' || kind === 'pln_tagihan') {
-            const idPelMatch = full.match(/(?:ID\s*Pel(?:anggan)?|No\.?\s*Meter|IDPEL|Nomor\s*Meter)\s*[:-]?\s*\n?\s*(\d{10,14})/i);
-            if (idPelMatch) {
-              destNumber = idPelMatch[1];
-            } else {
-              const allNums = [...full.matchAll(/\b(\d{11,12})\b/g)].map((m) => m[1]).filter((n) => n !== refNo);
-              if (allNums.length) destNumber = allNums[0];
-            }
-          } else {
-            const accMatch = full.match(/(?:Rekening\s*Tujuan|No\.?\s*Rek(?:ening)?|No\.?\s*(?:HP|Tujuan)|ID\s*Pel(?:anggan)?)\s*[:-]?\s*\n?\s*([0-9*•-]{8,20})/i);
-            if (accMatch && accMatch[1] !== refNo) {
-              destNumber = accMatch[1];
-            } else {
-              const allNums = [...full.matchAll(/\b(08\d{8,12}|\d{10,16})\b/g)]
-                .map((m) => m[1])
-                .filter((n) => n !== refNo && (!refNo || !refNo.includes(n)));
-              if (allNums.length) destNumber = allNums[0];
+        // 4. Pemetaan Bagian (Section) agar Sumber Dana / Pengirim / Rekening Debet TIDAK PERNAH tertukar dengan Tujuan / Penerima
+        const senderStartRe = /^(?:sumber\s*dana|pengirim|nama\s*pengirim|rekening\s*pengirim|rekening\s*sumber|rekening\s*debet|rekening\s*asal|dari\s*rekening|dari\s*akun|sumber\s*rekening|dari)\b/i;
+        const recipientStartRe = /^(?:tujuan(?:\s*transfer)?|rekening\s*tujuan|penerima|nama\s*penerima|data\s*penerima|detail\s*penerima|transfer\s*ke|kirim\s*ke|ke\s*rekening|kepada|nama\s*pelanggan|pelanggan|nama\s*peserta|nama\s*konsumen)\b/i;
+        const neutralStartRe = /^(?:jenis\s*transaksi|detail\s*transaksi|ringkasan\s*transaksi|catatan|nominal|biaya\s*(?:admin|transfer|transaksi)|total|informasi|metode\s*transfer|status|tanggal|waktu|nomor\s*referensi|no\.?\s*ref|id\s*transaksi|kategori|uang\s*keluar|lihat\s*lebih|stroom|token|stand\s*meter|tarif\s*\/\s*daya|bl\s*\/\s*th)/i;
+
+        let currentSection = 'other';
+        const taggedLines = lines.map((text, idx) => {
+          const isSenderHeader = senderStartRe.test(text) && !recipientStartRe.test(text);
+          const isRecipientHeader = recipientStartRe.test(text) && !/pengirim|sumber|debet/i.test(text);
+          const isNeutralHeader = neutralStartRe.test(text);
+          if (isSenderHeader) currentSection = 'sender';
+          else if (isRecipientHeader) currentSection = 'recipient';
+          else if (isNeutralHeader) currentSection = 'other';
+          return { text, idx, section: currentSection, isHeader: isSenderHeader || isRecipientHeader || isNeutralHeader };
+        });
+
+        const recipientSectionLines = taggedLines.filter((l) => l.section === 'recipient');
+        const nonSenderLines = taggedLines.filter((l) => l.section !== 'sender');
+
+        // Helper: bersihkan & validasi nomor rekening / no HP / ID Pelanggan (dukung spasi & strip)
+        const extractAccountFromLine = (line) => {
+          if (!line) return '';
+          if (/(?:npwp|ppn|rp\s*\d|idr\s*\d|no\.?\s*ref|referensi|id\s*transaksi|tanggal|waktu|stroom|token|stand\s*meter|kwh)/i.test(line)) return '';
+          if (/\*{2,}/.test(line)) return ''; // Abaikan nomor rekening pengirim yang disensor
+          // Nomor HP dengan +62 / 08 (berspasi atau strip)
+          const hpMatch = line.match(/(?:\+?62|0)8[0-9][0-9\s-]{7,13}/);
+          if (hpMatch) {
+            const d = hpMatch[0].replace(/[^\d]/g, '');
+            if (d.length >= 10 && d.length <= 15 && d !== refNo) return d;
+          }
+          // Pola angka rekening/ID Pelanggan rapat atau berspasi/strip (min 8 digit, maks 18 digit)
+          const matches = [...line.matchAll(/\b(\d(?:[\d\s-]{6,24})\d)\b/g)];
+          for (const m of matches) {
+            const raw = m[1].trim();
+            if (/^\d{4}[-\/]\d{2}[-\/]\d{2}$/.test(raw) || /^\d{2}[-\/]\d{2}[-\/]\d{4}$/.test(raw)) continue;
+            const digits = raw.replace(/[^\d]/g, '');
+            if (digits.length >= 8 && digits.length <= 18) {
+              if (plnTokenDigits && (digits === plnTokenDigits || plnTokenDigits.includes(digits))) continue;
+              if (refNo && (digits === refNo || refNo.includes(digits) || digits.includes(refNo))) continue;
+              return digits;
             }
           }
-        }
+          return '';
+        };
 
-        // 5. Nama Penerima / Pelanggan (dukung label eksplisit DAN posisi 1 baris di atas Bank/Rekening ala Bank Jago, SeaBank, BRImo, DANA)
-        const noiseLineRe = /^(detail\s*transaksi|ringkasan\s*transaksi|transaksi\s*berhasil|berhasil|sukses|transfer|nominal|total|status|tanggal|waktu|biaya|gratis|bi-fast|metode|kategori|uang\s*keluar|sumber\s*dana|nama\s*pengirim|rekening\s*pengirim|nomor\s*referensi|id\s*transaksi|kembali|bagikan|selesai|jago|seabank|brimo|livin|bca\s*mobile|dana|ovo|gopay|shopeepay)$/i;
+        // Helper: bersihkan & validasi nama penerima / pelanggan
+        const noiseLineRe = /^(detail\s*transaksi|ringkasan\s*transaksi|transaksi\s*berhasil|transfer\s*berhasil|pembayaran\s*berhasil|pembelian\s*berhasil|berhasil|sukses|transfer(?:\s*bank.*)?|m-transfer.*|jenis\s*transaksi|catatan|nominal|total|status|tanggal|waktu|biaya(?:\s*admin|\s*transfer|\s*transaksi|\s*termasuk.*)?|gratis|bi-fast|metode(?:\s*transfer)?|kategori|uang\s*keluar|sumber\s*dana|tujuan(?:\s*transfer)?|penerima|nama\s*penerima|nama\s*pengirim|rekening\s*pengirim|rekening\s*tujuan|rekening\s*debet|rekening\s*sumber|nomor\s*referensi|id\s*transaksi|informasi|lihat\s*lebih.*|kembali|bagikan|selesai|jago|seabank|brimo|livin|bca\s*mobile|mybca|wondr|byond|dana|ovo|gopay|shopeepay|linkaja|pln|pln\s*prabayar|pln\s*pascabayar|token\s*listrik|tagihan\s*listrik|bpjs|bpjs\s*kesehatan|pdam|bank\s*bri|bank\s*bca|bank\s*bni|bank\s*mandiri|bank\s*bsi|bank\s*jago|bank\s*cimb|bank\s*permata|bank\s*btn|bank\s*danamon|bank\s*jatim|bank\s*jateng|bank\s*bjb|bank\s*neo|bank\s*seabank)$/i;
+
+        const cleanPersonCandidate = (txt) => {
+          let s = String(txt || '').trim();
+          // Hapus awalan label seperti "Nama ", "Nama Penerima ", "Nama Pelanggan ", "Nama Peserta ", "Penerima ", "A/N "
+          s = s.replace(/^(?:nama\s*(?:penerima|tujuan|pelanggan|peserta|konsumen|lengkap)?|penerima|tujuan(?:\s*transfer)?|pelanggan|peserta|kepada|atas\s*nama|a\/n)\s*[:.\-]?\s*/i, '');
+          // Hapus ikon lingkaran inisial avatar di kiri (misal BRImo: "F FARIDA", "(F) FARIDA", "O FARIDA", "@ FARIDA")
+          s = s.replace(/^[(\[]?[A-Z0-9@©®•·oO][)\]]?\s+(?=[A-Z]{2,})/g, '');
+          s = s.replace(/^[^A-Za-z]+|[^A-Za-z.' ]+$/g, '').trim();
+          return s;
+        };
+
         const isLikelyPersonName = (txt) => {
-          const clean = String(txt || '').replace(/^[^A-Za-z]+|[^A-Za-z. ]+$/g, '').trim();
+          const clean = cleanPersonCandidate(txt);
           if (clean.length < 3 || clean.length > 36) return false;
-          if (/\d{3,}/.test(clean)) return false;
+          if (/\d{2,}/.test(clean)) return false;
           if (noiseLineRe.test(clean)) return false;
-          if (/^(rp|idr|no\.|id\s|bank\s|metode|tanggal|biaya|total|status|nomor|rekening|nama\s*pengirim)/i.test(clean)) return false;
+          if (/^(rp|idr|no\.|id\s|idpel|bank\s|metode|tanggal|biaya|total|status|nomor|rekening|nama\s*pengirim|pt\.|kantor\s*pusat|npwp|transfer\s*bank|jenis\s*transaksi|informasi|tarif|daya|stand\s*meter|stroom|token|periode|bl\/th|jumlah\s*kwh)/i.test(clean)) return false;
+          if (/\b(persero|tbk|jakarta\s*pusat|ppn|prabayar|pascabayar|virtual\s*account)\b/i.test(clean)) return false;
           const letterCount = (clean.match(/[A-Za-z]/g) || []).length;
           return letterCount >= 3;
         };
 
+        // 5. Daftar Bank, E-Wallet & Layanan PPOB
+        const ppobList = ['PLN', 'BPJS KESEHATAN', 'BPJS', 'PDAM', 'DANA', 'OVO', 'GOPAY', 'SHOPEEPAY', 'LINKAJA', 'ISAKU', 'TELKOMSEL', 'INDOSAT', 'IM3', 'XL', 'AXIS', 'TRI', 'SMARTFREN', 'BY\.U', 'INDIHOME', 'FIRST MEDIA', 'BIZNET', 'FIF', 'ADIRA', 'BAF', 'WOM', 'ACC', 'OTO', 'KREDIVO', 'AKULAKU', 'SPAYLATER', 'PGN', 'PBB', 'SAMSAT', 'MULTIFINANCE'];
+        const bankList = ['BRI', 'BCA', 'BNI', 'MANDIRI', 'BSI', 'SEABANK', 'CIMB', 'PERMATA', 'BTN', 'DANAMON', 'JAGO', 'BTPN', 'OCBC', 'MAYBANK', 'NEO', 'BPD', 'JATIM', 'JATENG', 'BJB', 'MEGA', 'PANIN', 'SINARMAS', 'ALLO', 'BLU', 'SUPERBANK', 'KROM'];
+        const bankRegexList = (effectiveKind === 'ppob' ? ppobList.concat(bankList) : bankList.concat(ppobList));
+        const bankUnion = bankRegexList.join('|');
+        const bankBulletRe = new RegExp(`\\b(${bankUnion})\\b\\s*[•·\\-|.,:\\s]+([0-9][0-9\\s-]{7,22}[0-9])`, 'i');
+
+        let destBank = '';
+        let destNumber = '';
+        let bankLineIdx = -1;
         let recipient = '';
-        // Prioritas A: Label eksplisit (Penerima / Nama Tujuan / Nama Pelanggan / Kepada / Transfer ke)
-        for (let i = 0; i < lines.length; i++) {
-          if (/pengirim/i.test(lines[i])) continue;
-          const m = lines[i].match(/(?:Nama\s*Penerima|Penerima|Nama\s*Tujuan|Nama\s*Pelanggan|Kepada|Transfer\s*ke|Ke\s*Rekening)\s*[:-]?\s*(.*)/i);
-          if (m) {
-            const val = (m[1] || '').trim();
-            if (isLikelyPersonName(val)) {
-              recipient = val.slice(0, 32);
-              break;
-            }
-            if (lines[i + 1] && isLikelyPersonName(lines[i + 1])) {
-              recipient = lines[i + 1].slice(0, 32);
-              break;
+
+        // KHUSUS PLN (Token Listrik & Tagihan Listrik Bulanan)
+        if (effectiveKind === 'pln_token' || effectiveKind === 'pln_tagihan') {
+          destBank = effectiveKind === 'pln_token' ? 'PLN PRABAYAR' : 'PLN PASCABAYAR';
+          const idPelMatch = full.match(/(?:ID\s*Pel(?:anggan)?|IDPEL|No\.?\s*Meter|Nomor\s*Meter|No\.?\s*Pelanggan)\s*[:.\-]?\s*\n?\s*([0-9][0-9\s-]{9,15}[0-9])/i);
+          if (idPelMatch) {
+            const d = idPelMatch[1].replace(/[^\d]/g, '');
+            if (d.length >= 10 && d.length <= 14 && d !== plnTokenDigits) destNumber = d;
+          }
+          if (!destNumber) {
+            const allIdPels = [...full.matchAll(/\b(\d{11,12})\b/g)]
+              .map((m) => m[1])
+              .filter((n) => n !== refNo && (!plnTokenDigits || !plnTokenDigits.includes(n)));
+            if (allIdPels.length) destNumber = allIdPels[0];
+          }
+          // Cari nama pelanggan PLN (label "Nama", "Nama Pelanggan", "Nama Konsumen")
+          for (let i = 0; i < nonSenderLines.length; i++) {
+            const t = nonSenderLines[i].text;
+            const nm = t.match(/^(?:Nama\s*(?:Pelanggan|Konsumen|Customer)?|Pelanggan)\s*[:.\-]?\s*(.*)/i);
+            if (nm) {
+              const val = (nm[1] || '').trim();
+              if (val && isLikelyPersonName(val)) {
+                recipient = cleanPersonCandidate(val).slice(0, 32);
+                break;
+              }
+              const nextLine = nonSenderLines[i + 1];
+              if (nextLine && isLikelyPersonName(nextLine.text)) {
+                recipient = cleanPersonCandidate(nextLine.text).slice(0, 32);
+                break;
+              }
             }
           }
-        }
+        } else {
+          // TRANSFER BANK & PPOB / E-WALLET
 
-        // Prioritas B: 1–2 baris di ATAS baris "BRI • 6481010..." atau baris Bank/Rekening (format Bank Jago / SeaBank / DANA / OVO)
-        if (!recipient && bankLineIdx >= 0) {
-          for (const offset of [-1, -2, 1]) {
-            const idx = bankLineIdx + offset;
-            if (idx >= 0 && idx < lines.length && !/pengirim/i.test(lines[idx])) {
-              const cand = lines[idx].replace(/^[^A-Za-z]+/, '').trim();
-              if (isLikelyPersonName(cand)) {
-                recipient = cand.slice(0, 32);
+          // PASS A: Label eksplisit Bank Tujuan (misal BNI / BCA / Mandiri: "Bank Tujuan : MANDIRI")
+          const explicitBankMatch = full.match(/(?:Bank\s*Tujuan|Tujuan\s*Bank|Nama\s*Bank|Layanan|Produk|Penyedia)\s*[:.\-]?\s*\n?\s*([A-Za-z0-9 .&-]{2,28})/i);
+          if (explicitBankMatch) {
+            const candBank = explicitBankMatch[1].trim().split('\n')[0].trim();
+            for (const b of bankRegexList) {
+              if (new RegExp(`\\b${b}\\b`, 'i').test(candBank)) {
+                destBank = b.replace('\\.', '.');
                 break;
+              }
+            }
+          }
+
+          // PASS B: Jika ada blok khusus Tujuan / Penerima (BRImo, Livin', BCA, BNI, BSI, PPOB), ambil semuanya dari blok ini dulu!
+          if (recipientSectionLines.length > 0) {
+            for (const item of recipientSectionLines) {
+              const bm = item.text.match(bankBulletRe);
+              if (bm && !destBank) {
+                destBank = bm[1].toUpperCase();
+                const d = bm[2].replace(/[^\d]/g, '');
+                if (d.length >= 8 && d.length <= 18 && d !== refNo) destNumber = d;
+                bankLineIdx = item.idx;
+              }
+              if (!destBank) {
+                for (const b of bankRegexList) {
+                  if (new RegExp(`\\b${b}\\b`, 'i').test(item.text)) {
+                    destBank = b.replace('\\.', '.');
+                    bankLineIdx = item.idx;
+                    break;
+                  }
+                }
+              }
+              if (!destNumber) {
+                const acc = extractAccountFromLine(item.text);
+                if (acc) destNumber = acc;
+              }
+              if (!recipient) {
+                if (item.isHeader) {
+                  const hm = item.text.match(recipientStartRe);
+                  const afterHeader = hm ? item.text.slice(hm[0].length).replace(/^[:.\-\s]+/, '').trim() : '';
+                  if (afterHeader && isLikelyPersonName(afterHeader)) {
+                    recipient = cleanPersonCandidate(afterHeader).slice(0, 32);
+                  }
+                } else if (isLikelyPersonName(item.text)) {
+                  recipient = cleanPersonCandidate(item.text).slice(0, 32);
+                }
+              }
+            }
+          }
+
+          // PASS C: Label eksplisit Nama Penerima / Pelanggan / Peserta (di luar blok pengirim)
+          if (!recipient) {
+            for (let i = 0; i < nonSenderLines.length; i++) {
+              const t = nonSenderLines[i].text;
+              const nm = t.match(/^(?:Nama\s*(?:Penerima|Tujuan|Pelanggan|Peserta)|Penerima|Kepada|Atas\s*Nama|A\/N)\s*[:.\-]?\s*(.*)/i);
+              if (nm) {
+                const val = (nm[1] || '').trim();
+                if (val && isLikelyPersonName(val)) {
+                  recipient = cleanPersonCandidate(val).slice(0, 32);
+                  break;
+                }
+                const nextItem = nonSenderLines[i + 1];
+                if (nextItem && !nextItem.isHeader && isLikelyPersonName(nextItem.text)) {
+                  recipient = cleanPersonCandidate(nextItem.text).slice(0, 32);
+                  break;
+                }
+              }
+            }
+          }
+
+          // PASS D: Fallback format tanpa header "Tujuan" (Bank Jago, SeaBank, DANA, OVO, GoPay) — tetap abaikan blok Sumber Dana/Pengirim!
+          if (!destBank) {
+            for (const item of nonSenderLines) {
+              const bm = item.text.match(bankBulletRe);
+              if (bm) {
+                destBank = bm[1].toUpperCase();
+                const d = bm[2].replace(/[^\d]/g, '');
+                if (!destNumber && d.length >= 8 && d.length <= 18 && d !== refNo) destNumber = d;
+                bankLineIdx = item.idx;
+                break;
+              }
+            }
+          }
+          if (!destBank) {
+            for (const item of nonSenderLines) {
+              if (/^(?:informasi|pt\.|kantor\s*pusat|npwp|biaya\s*termasuk)/i.test(item.text)) continue;
+              for (const b of bankRegexList) {
+                if (new RegExp(`\\b${b}\\b`, 'i').test(item.text)) {
+                  destBank = b.replace('\\.', '.');
+                  bankLineIdx = item.idx;
+                  break;
+                }
+              }
+              if (destBank) break;
+            }
+          }
+
+          // PASS E: Label eksplisit No. Rekening Tujuan / No. Peserta / No. Kontrak / No. HP / No. VA
+          if (!destNumber) {
+            const accMatch = full.match(/(?:Rekening\s*Tujuan|Ke\s*Rekening|No\.?\s*Rek(?:ening)?(?:\s*Tujuan)?|No\.?\s*(?:HP|Tujuan|Peserta|Pelanggan|Kontrak|VA|Tagihan)|Nomor\s*(?:Virtual\s*Account|Tujuan|Pelanggan|Peserta|Rekening)|ID\s*Pel(?:anggan)?)\s*[:.\-]?\s*\n?\s*([+0-9][0-9\s-]{7,22}[0-9])/i);
+            if (accMatch) {
+              const d = accMatch[1].replace(/[^\d]/g, '');
+              if (d.length >= 8 && d.length <= 18 && d !== refNo) destNumber = d;
+            }
+          }
+          if (!destNumber) {
+            for (const item of nonSenderLines) {
+              const acc = extractAccountFromLine(item.text);
+              if (acc) {
+                destNumber = acc;
+                break;
+              }
+            }
+          }
+
+          // PASS F: Fallback Nama Penerima: 1-2 baris di atas atau bawah baris Bank / Nomor Rekening (di luar blok Pengirim)
+          if (!recipient && bankLineIdx >= 0) {
+            for (const offset of [-1, -2, 1]) {
+              const idx = bankLineIdx + offset;
+              const item = taggedLines[idx];
+              if (item && item.section !== 'sender' && !item.isHeader && isLikelyPersonName(item.text)) {
+                recipient = cleanPersonCandidate(item.text).slice(0, 32);
+                break;
+              }
+            }
+          }
+          if (!recipient && destNumber) {
+            const numItem = nonSenderLines.find((item) => item.text.replace(/[^\d]/g, '').includes(destNumber));
+            if (numItem) {
+              for (const offset of [-1, 1, -2]) {
+                const idx = numItem.idx + offset;
+                const item = taggedLines[idx];
+                if (item && item.section !== 'sender' && !item.isHeader && isLikelyPersonName(item.text)) {
+                  recipient = cleanPersonCandidate(item.text).slice(0, 32);
+                  break;
+                }
               }
             }
           }
         }
 
-        // Prioritas C: Jika ada nomor rekening di baris tertentu, cek 1–2 baris di atasnya
-        if (!recipient && destNumber) {
-          const numLineIdx = lines.findIndex((l) => l.includes(destNumber) && !/pengirim/i.test(l));
-          if (numLineIdx > 0) {
-            for (const offset of [-1, -2]) {
-              const idx = numLineIdx + offset;
-              if (idx >= 0 && isLikelyPersonName(lines[idx])) {
-                recipient = lines[idx].replace(/^[^A-Za-z]+/, '').trim().slice(0, 32);
-                break;
-              }
-            }
-          }
-        }
-
-        // Bersihkan kata awalan seperti "Nama ", "Penerima ", "A/N " yang ikut terbaca OCR
-        if (recipient) {
-          recipient = recipient
-            .replace(/^(?:nama\s*(?:penerima|tujuan|pelanggan|lengkap)?|penerima|pelanggan|kepada|atas\s*nama|a\/n)\s*[:.\-]?\s*/i, '')
-            .trim()
-            .slice(0, 32);
-        }
-
-        // 6. Khusus Listrik PLN
-        let plnTarif = '';
-        const tarifMatch = full.match(/([RBISP]\d[A-Z]?\s*\/\s*\d{3,5}\s*VA?)/i);
-        if (tarifMatch) plnTarif = tarifMatch[1].replace(/\s+/g, '');
-
-        let plnKwh = '';
-        const kwhMatch = full.match(/(\d+[.,]\d+)\s*kWh/i) || full.match(/(?:Jml|Jumlah)?\s*kWh\s*[:-]?\s*([\d.,]+)/i);
-        if (kwhMatch) plnKwh = kwhMatch[1] + ' kWh';
-
-        let plnToken = '';
-        const tokMatch = full.match(/(\d{4}[\s-]?\d{4}[\s-]?\d{4}[\s-]?\d{4}[\s-]?\d{4})/);
-        if (tokMatch) plnToken = formatToken20(tokMatch[1]);
-
-        let plnPeriod = '';
-        const perMatch = full.match(/(?:BL\s*\/\s*TH|Periode|Bulan\s*Tagihan)\s*[:-]?\s*([A-Z0-9\s\/,-]{4,18})/i);
-        if (perMatch) plnPeriod = perMatch[1].trim().slice(0, 18);
-
-        let plnStand = '';
-        const standMatch = full.match(/(?:Stand\s*Meter|ST\s*Meter)\s*[:-]?\s*(\d{5,9}\s*[-\/]\s*\d{5,9})/i) || full.match(/(\d{6,8}\s*-\s*\d{6,8})/);
-        if (standMatch) plnStand = standMatch[1].trim();
-
-        return { nominal, destBank, refNo, recipient, destNumber, plnTarif, plnKwh, plnToken, plnPeriod, plnStand };
+        return { nominal, destBank, refNo, recipient, destNumber, plnTarif, plnKwh, plnToken, plnPeriod, plnStand, detectedKind: effectiveKind };
       }
 
       function openShareModePicker(file, sourceLabel, extraText) {
@@ -2528,6 +2677,10 @@
           }
 
           const parsed = parseScreenshotTextByKind(ocrText, kind);
+          if (parsed.detectedKind && parsed.detectedKind !== kind) {
+            selectedReceiptKind = parsed.detectedKind;
+            scannedDetails.receiptKind = parsed.detectedKind;
+          }
           if (parsed.nominal > 0) {
             document.getElementById('txNominal').value = fmtNum(parsed.nominal);
             isAdminManual = false;
